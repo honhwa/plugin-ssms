@@ -4,8 +4,8 @@ using System.Windows.Forms;
 namespace SsmsQuickTools.Features.QuickConnect
 {
     /// <summary>
-    /// Pide el password de una conexion SQL Server cuando no hay ninguno guardado (o cuando el blob
-    /// DPAPI del archivo no se pudo descifrar en esta cuenta/maquina).
+    /// 当没有已保存的密码（或文件中的 DPAPI 密文无法在当前账户/计算机上解密）时，
+    /// 要求输入 SQL Server 连接的密码。
     /// </summary>
     internal sealed class PasswordPromptDialog : Form
     {
@@ -14,7 +14,7 @@ namespace SsmsQuickTools.Features.QuickConnect
 
         public PasswordPromptDialog(ConnectionEntry entry)
         {
-            Text = "SSMS Quick Tools - Password de SQL Server";
+            Text = "SSMS Quick Tools - SQL Server 密码";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
             MinimizeBox = false;
@@ -39,7 +39,7 @@ namespace SsmsQuickTools.Features.QuickConnect
 
             var header = new Label
             {
-                Text = $"{entry.Name}\r\n{entry.Server} · {entry.Database} · usuario {entry.UserName}",
+                Text = $"{entry.Name}\r\n{entry.Server} · {entry.Database} · 用户 {entry.UserName}",
                 AutoSize = true,
                 Margin = new Padding(0, 0, 0, 10),
             };
@@ -48,7 +48,7 @@ namespace SsmsQuickTools.Features.QuickConnect
 
             var passwordLabel = new Label
             {
-                Text = "Password:",
+                Text = "密码:",
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
                 Margin = new Padding(0, 6, 6, 0),
@@ -65,7 +65,7 @@ namespace SsmsQuickTools.Features.QuickConnect
 
             _rememberBox = new CheckBox
             {
-                Text = "Guardar el password (cifrado con DPAPI para este usuario de Windows)",
+                Text = "保存密码（使用 DPAPI 为本 Windows 用户加密）",
                 AutoSize = true,
                 Checked = true,
                 Margin = new Padding(0, 4, 0, 0),
@@ -79,10 +79,10 @@ namespace SsmsQuickTools.Features.QuickConnect
                 Margin = new Padding(0, 10, 0, 0),
             };
 
-            var okButton = new Button { Text = "Conectar", AutoSize = true, MinimumSize = new Size(90, 28) };
+            var okButton = new Button { Text = "连接", AutoSize = true, MinimumSize = new Size(90, 28) };
             var cancelButton = new Button
             {
-                Text = "Cancelar",
+                Text = "取消",
                 AutoSize = true,
                 MinimumSize = new Size(90, 28),
                 DialogResult = DialogResult.Cancel,
@@ -109,7 +109,7 @@ namespace SsmsQuickTools.Features.QuickConnect
         {
             if (_passwordBox.Text.Length == 0)
             {
-                MessageBox.Show(this, "Escriba el password.", "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "请输入密码。", "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 _passwordBox.Focus();
                 return;
             }

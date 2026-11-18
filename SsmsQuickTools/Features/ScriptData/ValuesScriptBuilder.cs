@@ -7,9 +7,8 @@ using System.Text;
 namespace SsmsQuickTools.Features.ScriptData
 {
     /// <summary>
-    /// Tipos SQL que se pueden inferir del texto de una celda de grid, en orden de
-    /// especificidad creciente (el resultado de una columna es el mayor de los tipos
-    /// de sus celdas no nulas).
+    /// 可从网格单元格文本推断出的 SQL 类型，按特异性递增排列
+    /// （某列的结果为其所有非空单元格类型中的最大值）。
     /// </summary>
     public enum InferredSqlType
     {
@@ -23,12 +22,10 @@ namespace SsmsQuickTools.Features.ScriptData
     }
 
     /// <summary>
-    /// Genera uno o mas statements SQL <c>INSERT INTO ... SELECT * FROM (VALUES ...) v (...)</c>
-    /// que reproducen el resultado de un grid, listos para pegar sobre la tabla destino real
-    /// (reemplazando el marcador <see cref="DefaultTargetTable"/>) y ejecutar. Logica pura, sin
-    /// dependencias de SSMS: inferencia de tipos por columna a partir del texto de las celdas,
-    /// escapado y particionado en bloques (VALUES admite hasta 1000 filas por constructor; por
-    /// encima de eso se emite un INSERT por bloque).
+    /// 生成一条或多条 SQL 语句 <c>INSERT INTO ... SELECT * FROM (VALUES ...) v (...)</c>，
+    /// 用于重现网格结果，可粘贴到实际目标表（替换标记 <see cref="DefaultTargetTable"/>）后执行。
+    /// 纯逻辑，不依赖 SSMS：根据单元格文本按列推断类型、转义并分块
+    /// （每个 VALUES 构造函数最多支持 1000 行；超过则每块生成一条 INSERT）。
     /// </summary>
     public static class ValuesScriptBuilder
     {
@@ -37,23 +34,23 @@ namespace SsmsQuickTools.Features.ScriptData
         public static readonly string NullLiteral = "NULL";
 
         /// <summary>
-        /// Marcador de tabla destino que el usuario reemplaza a mano al pegar el script.
+        /// 目标表标记，用户粘贴脚本时手动替换。
         /// </summary>
         public const string DefaultTargetTable = "XXXXXXXX";
 
         /// <summary>
-        /// Construye el script completo. <paramref name="targetTable"/> se emite crudo (sin
-        /// QuoteIdentifier) tras <c>INSERT INTO</c>: por defecto es el marcador <see cref="DefaultTargetTable"/>.
+        /// 构造完整脚本。<paramref name="targetTable"/> 在 <c>INSERT INTO</c> 之后原样输出
+        /// （不调用 QuoteIdentifier）：默认为标记 <see cref="DefaultTargetTable"/>。
         /// </summary>
         public static string Build(IReadOnlyList<string> columns, IReadOnlyList<string[]> rows, string targetTable = DefaultTargetTable)
         {
             if (columns == null || columns.Count == 0)
             {
-                throw new ArgumentException("Se necesita al menos una columna.", nameof(columns));
+                throw new ArgumentException("至少需要提供一列。", nameof(columns));
             }
             if (rows == null)
             {
-                throw new ArgumentException("Filas nulas.", nameof(rows));
+                throw new ArgumentException("行数据为 null。", nameof(rows));
             }
 
             var quotedColumns = columns.Select(QuoteIdentifier).ToArray();
@@ -61,8 +58,8 @@ namespace SsmsQuickTools.Features.ScriptData
 
             if (rows.Count == 0)
             {
-                // Sin filas: se genera un SELECT vacio tipado como NVARCHAR para que al menos
-                // ejecute sin error, aclarando que no habia datos.
+                // 无行：生成一个类型化为 NVARCHAR 的空 SELECT，使其至少能无错执行，
+                // 并明确表明没有数据。
                 var emptySelect = string.Join(", ", quotedColumns.Select(c => $"CAST(NULL AS nvarchar(1)) AS {c}"));
                 return $"INSERT INTO {targetTable}{Environment.NewLine}    SELECT {emptySelect} WHERE 1 = 0;";
             }
@@ -137,7 +134,7 @@ namespace SsmsQuickTools.Features.ScriptData
                     }
                 }
 
-                types[c] = sawAnyValue ? best : InferredSqlType.NVarChar; // columna toda NULL: texto por defecto
+                types[c] = sawAnyValue ? best : InferredSqlType.NVarChar; // 整列均为 NULL：默认按文本处理
             }
 
             return types;

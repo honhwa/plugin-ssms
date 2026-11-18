@@ -9,10 +9,10 @@ using SsmsQuickTools.Ssms;
 namespace SsmsQuickTools.Features.QuickConnect
 {
     /// <summary>
-    /// Combo "Quick Connections" de la toolbar. Al elegir una conexion, reconecta la ventana de
-    /// query activa (cambia conexion + hace USE de la base indicada en connections.json).
-    /// Soporta autenticacion de Windows y de SQL Server; cuando la entrada SQL no tiene password
-    /// utilizable (nunca se guardo, o el blob DPAPI no se pudo descifrar) se pide antes de conectar.
+    /// 工具栏中的"快速连接"下拉框。选择某个连接后，重新连接活动查询窗口
+    /// （切换连接并对 connections.json 中指定的数据库执行 USE）。
+    /// 支持 Windows 和 SQL Server 身份验证；当 SQL 条目没有可用密码时
+    /// （从未保存过，或 DPAPI 密文无法解密），连接前会要求输入。
     /// </summary>
     public sealed class QuickConnectCommands
     {
@@ -100,11 +100,9 @@ namespace SsmsQuickTools.Features.QuickConnect
 
             var connectionInfo = QuickConnectionFactory.CreateConnectionInfo(connection);
 
-            // Reconecta in-place la ventana activa (mismo servidor: solo cambia de base; servidor
-            // distinto: desconecta y reconecta). OpenConnection solo se invoca cuando SsmsHost
-            // necesita una conexion ADO.NET nueva para una reconexion completa; en ese caso la
-            // conexion queda en poder de SsmsHost (adoptada por la ventana si tiene exito,
-            // descartada si falla).
+            // 就地重新连接活动窗口（同一服务器：仅切换数据库；不同服务器：断开后重连）。
+            // 仅当 SsmsHost 需要新的 ADO.NET 连接以完成完整重连时才调用 OpenConnection；
+            // 此时连接由 SsmsHost 接管（成功则被窗口采纳，失败则被丢弃）。
             var outcome = SsmsHost.TryReconnectActiveWindow(
                 connectionInfo,
                 connection.Database,
@@ -118,8 +116,8 @@ namespace SsmsQuickTools.Features.QuickConnect
                     return;
 
                 case ReconnectOutcome.NoQueryWindow:
-                    // No hay ninguna ventana de query activa: se abre una nueva ya conectada, con
-                    // una conexion ADO.NET propia (SsmsHost no abrio ninguna para este caso).
+                    // 没有活动的查询窗口：打开一个新的已连接窗口，使用自有的 ADO.NET 连接
+                    // （这种情况下 SsmsHost 没有创建任何连接）。
                     var dbConnection = QuickConnectionFactory.Open(connectionInfo, connection.Database);
                     try
                     {
@@ -141,8 +139,8 @@ namespace SsmsQuickTools.Features.QuickConnect
         }
 
         /// <summary>
-        /// Asegura que una conexion SQL tenga password antes de usarla. Devuelve false solo si el
-        /// usuario cancela el dialogo (en ese caso no se intenta conectar).
+        /// 确保 SQL 连接在使用前已具备密码。仅当用户取消对话框时返回 false
+        /// （此时不会尝试连接）。
         /// </summary>
         private bool EnsurePassword(ConnectionEntry connection)
         {
@@ -169,7 +167,7 @@ namespace SsmsQuickTools.Features.QuickConnect
                     catch (Exception ex)
                     {
                         MessageBox.Show(
-                            "No se pudo guardar el password en connections.json: " + ex.Message,
+                            "无法将密码保存到 connections.json: " + ex.Message,
                             "SSMS Quick Tools",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Warning);

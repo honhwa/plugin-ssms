@@ -7,9 +7,8 @@ using SsmsQuickTools.Ssms;
 namespace SsmsQuickTools.Features.ScriptData
 {
     /// <summary>
-    /// Comando "Copiar resultado como script SELECT": lee el grid activo (o el portapapeles
-    /// como fallback), arma el script con <see cref="ValuesScriptBuilder"/> y lo deja en el
-    /// portapapeles listo para pegar y ejecutar.
+    /// "将结果复制为 SELECT 脚本"命令：读取活动网格（或作为回退的剪贴板），
+    /// 用 <see cref="ValuesScriptBuilder"/> 生成脚本，并放入剪贴板，可直接粘贴执行。
     /// </summary>
     public sealed class ScriptDataCommand
     {
@@ -45,7 +44,7 @@ namespace SsmsQuickTools.Features.ScriptData
             if (data.Rows.Count > RowLimitWithoutConfirmation)
             {
                 var confirm = MessageBox.Show(
-                    $"El resultado tiene {data.Rows.Count} filas. Generar el script puede tardar y producir un texto grande. ¿Continuar?",
+                    $"结果共有 {data.Rows.Count} 行。生成脚本可能较慢并产生较大的文本。是否继续？",
                     "SSMS Quick Tools",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question);
@@ -62,7 +61,7 @@ namespace SsmsQuickTools.Features.ScriptData
             }
             catch (Exception ex)
             {
-                MessageBox.Show("No se pudo generar el script: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("无法生成脚本: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
@@ -72,7 +71,7 @@ namespace SsmsQuickTools.Features.ScriptData
             }
             catch (Exception ex)
             {
-                MessageBox.Show("No se pudo copiar al portapapeles: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("无法复制到剪贴板: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
         }

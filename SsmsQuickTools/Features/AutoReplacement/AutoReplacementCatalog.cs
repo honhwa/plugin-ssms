@@ -8,9 +8,9 @@ using System.Xml.Linq;
 namespace SsmsQuickTools.Features.AutoReplacement
 {
     /// <summary>
-    /// Carga y observa el archivo de configuracion de Auto Replacement
-    /// (%APPDATA%\SsmsQuickTools\autoreplacement.xml). Mismo patron que
-    /// Features/QuickConnect/ConnectionCatalog.cs.
+    /// 加载并监视 Auto Replacement 的配置文件
+    /// (%APPDATA%\SsmsQuickTools\autoreplacement.xml)。模式与
+    /// Features/QuickConnect/ConnectionCatalog.cs 相同。
     /// </summary>
     public sealed class AutoReplacementCatalog : IDisposable
     {
@@ -51,9 +51,8 @@ namespace SsmsQuickTools.Features.AutoReplacement
         }
 
         /// <summary>
-        /// Busca la entrada cuyo conjunto de tokens contiene <paramref name="word"/> (comparacion
-        /// de palabra completa, sensible o no a mayusculas segun cada entrada). La primera entrada
-        /// del archivo gana en caso de token duplicado entre entradas.
+        /// 查找其 token 集合包含 <paramref name="word"/> 的条目（按完整单词比较，
+        /// 是否区分大小写取决于各条目）。若多个条目之间存在重复的 token，以文件中的第一个条目为准。
         /// </summary>
         public AutoReplacementEntry FindByToken(string word)
         {
@@ -97,12 +96,12 @@ namespace SsmsQuickTools.Features.AutoReplacement
             }
             catch (IOException)
             {
-                // el archivo puede estar siendo escrito justo cuando se dispara el evento; se
-                // ignora, va a quedar la version anterior hasta el proximo cambio detectado.
+                // 事件触发时文件可能正在被写入；忽略此次异常，
+                // 在检测到下一次更改之前将保留之前的版本。
             }
             catch (Exception)
             {
-                // XML invalido: se mantiene la ultima configuracion valida cargada.
+                // XML 无效：保留上次加载的有效配置。
             }
         }
 

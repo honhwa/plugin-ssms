@@ -8,12 +8,10 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace SsmsQuickTools.Ssms
 {
     /// <summary>
-    /// Lee el grid de resultados activo de SSMS usando la interfaz publica
-    /// <see cref="IGridControl"/> (Microsoft.SqlServer.GridControl.dll), la misma que usa
-    /// SSMS para su propio "Copy"/"Copy with headers". Solo se recurre a busqueda de
-    /// controles WinForms (fragil entre versiones) para *encontrar* la instancia del grid;
-    /// una vez encontrada, todo el acceso a datos es a traves de la interfaz publica,
-    /// no de campos internos por reflection.
+    /// 使用公共接口 <see cref="IGridControl"/> (Microsoft.SqlServer.GridControl.dll) 读取
+    /// SSMS 中活动的结果网格，该接口也是 SSMS 自身"复制"/"带标题复制"所使用的接口。
+    /// 仅在*查找*网格实例时借助 WinForms 控件搜索（在不同版本间较脆弱）；
+    /// 找到之后，所有数据访问都通过公共接口进行，而非通过反射访问内部字段。
     /// </summary>
     public sealed class GridReader : IResultSetReader
     {
@@ -28,13 +26,13 @@ namespace SsmsQuickTools.Ssms
             }
             catch (Exception ex)
             {
-                failureReason = "No se pudo obtener la ventana activa: " + ex.Message;
+                failureReason = "无法获取活动窗口: " + ex.Message;
                 return null;
             }
 
             if (frame == null)
             {
-                failureReason = "No hay una ventana de resultados activa.";
+                failureReason = "没有活动的结果窗口。";
                 return null;
             }
 
@@ -45,21 +43,20 @@ namespace SsmsQuickTools.Ssms
             }
             catch (Exception ex)
             {
-                failureReason = "No se pudo acceder al control de la ventana activa: " + ex.Message;
+                failureReason = "无法访问活动窗口的控件: " + ex.Message;
                 return null;
             }
 
             if (root == null)
             {
-                failureReason = "La ventana activa no expone un control de UI accesible.";
+                failureReason = "活动窗口未提供可访问的 UI 控件。";
                 return null;
             }
 
             var grid = FindGridControl(root);
             if (grid == null)
             {
-                failureReason = "No se encontro un grid de resultados en la ventana activa. " +
-                                 "Ejecuta una consulta y hace click en el grid de resultados antes de usar este comando.";
+                failureReason = "在活动窗口中未找到结果网格。使用此命令前，请先执行查询并单击结果网格。";
                 return null;
             }
 
@@ -72,14 +69,14 @@ namespace SsmsQuickTools.Ssms
 
                 if (string.IsNullOrWhiteSpace(text))
                 {
-                    failureReason = "El grid no devolvio datos (¿esta vacio?).";
+                    failureReason = "网格未返回数据（是否为空？）。";
                     return null;
                 }
 
                 var parsed = TsvParser.Parse(text);
                 if (parsed.Columns.Count == 0 || parsed.Rows.Count == 0)
                 {
-                    failureReason = "El grid no tiene filas para exportar.";
+                    failureReason = "网格中没有可导出的行。";
                     return null;
                 }
 
@@ -88,7 +85,7 @@ namespace SsmsQuickTools.Ssms
             }
             catch (Exception ex)
             {
-                failureReason = "Error leyendo el grid: " + ex.Message;
+                failureReason = "读取网格时出错: " + ex.Message;
                 return null;
             }
         }
@@ -107,10 +104,8 @@ namespace SsmsQuickTools.Ssms
 
         private static Control GetFrameControl(IVsWindowFrame frame)
         {
-            // VSFPROPID_DocView es el objeto de vista del documento. La ventana de query de
-            // SSMS (editor + grid de resultados) es WinForms clasico, asi que este objeto es
-            // directamente un Control (a diferencia del editor de texto moderno de VS, que
-            // expone un objeto COM en su lugar).
+            // VSFPROPID_DocView 是文档视图对象。SSMS 的查询窗口（编辑器 + 结果网格）是经典 WinForms，
+            // 因此该对象直接就是一个 Control（不同于 VS 的现代文本编辑器，后者公开的是 COM 对象）。
             if (ErrorHandler.Succeeded(frame.GetProperty((int)__VSFPROPID.VSFPROPID_DocView, out var docView)) && docView is Control docViewControl)
             {
                 return docViewControl;
@@ -120,8 +115,8 @@ namespace SsmsQuickTools.Ssms
         }
 
         /// <summary>
-        /// Recorre el arbol de controles WinForms buscando uno que implemente IGridControl.
-        /// Si hay varios (varios result sets en tabs), se prioriza el que tiene el foco.
+        /// 遍历 WinForms 控件树，查找实现了 IGridControl 的控件。
+        /// 若存在多个（多个结果集位于不同选项卡中），优先选择获得焦点的那个。
         /// </summary>
         private static IGridControl FindGridControl(Control root)
         {

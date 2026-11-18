@@ -3,8 +3,8 @@ using System.Collections.Generic;
 namespace SsmsQuickTools.Features.AutoReplacement
 {
     /// <summary>
-    /// Una entrada de autoreplacement.xml: uno o varios tokens (alias) que expanden al mismo
-    /// texto de reemplazo. Logica pura, sin dependencias de SSMS/VS.
+    /// autoreplacement.xml 中的一个条目：一个或多个 token（别名），展开为相同的替换文本。
+    /// 纯逻辑，不依赖 SSMS/VS。
     /// </summary>
     public sealed class AutoReplacementEntry
     {

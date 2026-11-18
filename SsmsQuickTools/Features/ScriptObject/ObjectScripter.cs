@@ -29,10 +29,9 @@ namespace SsmsQuickTools.Features.ScriptObject
     }
 
     /// <summary>
-    /// Genera scripts de CREATE/ALTER para un objeto SQL, usando una conexion ADO.NET propia
-    /// (independiente de la conexion "viva" de SSMS). Objetos programables (procedimientos,
-    /// funciones, triggers, vistas) usan OBJECT_DEFINITION; tablas usan SMO Scripter, que no
-    /// admite ALTER (no existe un "ALTER TABLE" generico que reproduzca toda la definicion).
+    /// 为 SQL 对象生成 CREATE/ALTER 脚本，使用自有的 ADO.NET 连接
+    /// （独立于 SSMS 的"活动"连接）。可编程对象（存储过程、函数、触发器、视图）使用 OBJECT_DEFINITION；
+    /// 表使用 SMO Scripter，它不支持 ALTER（不存在能重现完整定义的通用 "ALTER TABLE"）。
     /// </summary>
     public static class ObjectScripter
     {
@@ -56,7 +55,7 @@ namespace SsmsQuickTools.Features.ScriptObject
                 }
                 catch (Exception ex)
                 {
-                    error = "No se pudo conectar para generar el script: " + ex.Message;
+                    error = "无法连接以生成脚本: " + ex.Message;
                     return null;
                 }
 
@@ -71,8 +70,7 @@ namespace SsmsQuickTools.Features.ScriptObject
                 {
                     if (wantAlter)
                     {
-                        error = "No existe un ALTER generico para tablas (no reproduce toda la definicion). " +
-                                "Usa Generar CREATE, o el diseñador de tablas de SSMS para modificarla.";
+                        error = "表没有通用的 ALTER（无法完整再现定义）。请使用 CREATE 生成命令，或通过 SSMS 的表设计器修改。";
                         return null;
                     }
 
@@ -97,8 +95,7 @@ WHERE o.object_id = OBJECT_ID(@qualifiedName);";
 
                 if (typeCode == null)
                 {
-                    error = $"No se encontro el objeto {name.QuotedSchemaQualifiedName} en la base " +
-                             $"{(connection.Database ?? "(desconocida)")}.";
+                    error = $"在数据库 {(connection.Database ?? "(未知)")} 中未找到对象 {name.QuotedSchemaQualifiedName}。";
                     return SsmsObjectKind.Unknown;
                 }
 
@@ -113,7 +110,7 @@ WHERE o.object_id = OBJECT_ID(@qualifiedName);";
                     case "TF": return SsmsObjectKind.Function;
                     case "TR": return SsmsObjectKind.Trigger;
                     default:
-                        error = $"Tipo de objeto no soportado ({typeCode}) para {name.QuotedSchemaQualifiedName}.";
+                        error = $"对象 {name.QuotedSchemaQualifiedName} 的类型 ({typeCode}) 不受支持。";
                         return SsmsObjectKind.Unknown;
                 }
             }
@@ -129,8 +126,7 @@ WHERE o.object_id = OBJECT_ID(@qualifiedName);";
 
                 if (string.IsNullOrWhiteSpace(definition))
                 {
-                    error = $"El objeto {name.QuotedSchemaQualifiedName} no tiene definicion visible " +
-                             "(¿es un objeto cifrado, o del sistema?).";
+                    error = $"对象 {name.QuotedSchemaQualifiedName} 没有可见的定义（是否为加密对象或系统对象？）。";
                     return null;
                 }
 
@@ -149,14 +145,14 @@ WHERE o.object_id = OBJECT_ID(@qualifiedName);";
                 var database = server.Databases[connection.Database];
                 if (database == null)
                 {
-                    error = $"No se encontro la base {connection.Database}.";
+                    error = $"未找到数据库 {connection.Database}。";
                     return null;
                 }
 
                 var table = database.Tables[name.Name, name.Schema];
                 if (table == null)
                 {
-                    error = $"No se encontro la tabla {name.QuotedSchemaQualifiedName}.";
+                    error = $"未找到表 {name.QuotedSchemaQualifiedName}。";
                     return null;
                 }
 
@@ -183,7 +179,7 @@ WHERE o.object_id = OBJECT_ID(@qualifiedName);";
             }
             catch (Exception ex)
             {
-                error = "No se pudo generar el script de la tabla con SMO: " + ex.Message;
+                error = "无法使用 SMO 生成表的脚本: " + ex.Message;
                 return null;
             }
         }

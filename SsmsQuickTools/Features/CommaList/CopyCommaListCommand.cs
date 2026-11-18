@@ -7,9 +7,9 @@ using SsmsQuickTools.Ssms;
 namespace SsmsQuickTools.Features.CommaList
 {
     /// <summary>
-    /// Comando "Copiar seleccion como lista separada por coma": lee la seleccion del grid
-    /// activo (sin fallback de portapapeles: requiere seleccion explicita), arma una linea
-    /// por columna con <see cref="CommaListBuilder"/> y la deja en el portapapeles.
+    /// "将所选内容复制为逗号分隔列表"命令：读取活动网格中的选中内容
+    /// （不使用剪贴板回退：需要显式选择），用 <see cref="CommaListBuilder"/> 为每列生成一行，
+    /// 并放入剪贴板。
     /// </summary>
     public sealed class CopyCommaListCommand
     {
@@ -43,7 +43,7 @@ namespace SsmsQuickTools.Features.CommaList
             if (!data.HasSelection)
             {
                 MessageBox.Show(
-                    "Selecciona celdas en el grid de resultados antes de usar este comando.",
+                    "使用此命令前，请先在结果网格中选择单元格。",
                     "SSMS Quick Tools",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
@@ -57,7 +57,7 @@ namespace SsmsQuickTools.Features.CommaList
             }
             catch (Exception ex)
             {
-                MessageBox.Show("No se pudo generar la lista: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("无法生成列表: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
@@ -67,7 +67,7 @@ namespace SsmsQuickTools.Features.CommaList
             }
             catch (Exception ex)
             {
-                MessageBox.Show("No se pudo copiar al portapapeles: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("无法复制到剪贴板: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }

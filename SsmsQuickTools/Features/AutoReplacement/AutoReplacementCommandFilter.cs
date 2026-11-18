@@ -9,10 +9,9 @@ using SsmsQuickTools.Ssms;
 namespace SsmsQuickTools.Features.AutoReplacement
 {
     /// <summary>
-    /// Filtro de comandos por ventana de query: intercepta Enter (VSStd2K.RETURN) y, si la
-    /// palabra pegada al cursor es un token configurado fuera de una cadena/comentario, lo
-    /// expande en lugar de insertar el salto de linea. Cualquier otro caso, o cualquier error,
-    /// delega siempre al siguiente target de la cadena.
+    /// 按查询窗口过滤命令：拦截 Enter (VSStd2K.RETURN)，若光标紧邻的单词是字符串/注释之外的
+    /// 已配置 token，则将其展开，而不插入换行符。其他任何情况或任何错误，
+    /// 都始终委托给命令链中的下一个 target。
     /// </summary>
     internal sealed class AutoReplacementCommandFilter : IOleCommandTarget
     {
@@ -67,7 +66,7 @@ namespace SsmsQuickTools.Features.AutoReplacement
                 }
                 catch
                 {
-                    // Cualquier fallo aca no debe romper el Enter del editor: se delega igual.
+                    // 此处的任何失败都不应破坏编辑器的 Enter 行为：仍然照常委托。
                 }
             }
 

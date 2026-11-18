@@ -7,13 +7,13 @@ using System.Text;
 namespace SsmsQuickTools.Features.QuickConnect
 {
     /// <summary>
-    /// Carga, observa y guarda el archivo de configuracion de Quick Connect
-    /// (%APPDATA%\SsmsQuickTools\connections.json).
+    /// 加载、监视并保存 Quick Connect 的配置文件
+    /// (%APPDATA%\SsmsQuickTools\connections.json)。
     ///
-    /// Soporta autenticacion de Windows y de SQL Server. El password de SQL Server se guarda
-    /// cifrado con DPAPI (CurrentUser) via <see cref="SecretProtector"/>; si el archivo se copia a
-    /// otro usuario/maquina el password queda ilegible y se pide al conectar, sin romper la carga.
-    /// El parseo/serializado en si vive en <see cref="ConnectionsJson"/> (logica pura, con tests).
+    /// 支持 Windows 身份验证和 SQL Server 身份验证。SQL Server 密码通过 <see cref="SecretProtector"/>
+    /// 使用 DPAPI (CurrentUser) 加密保存；若文件被复制到其他用户/计算机，密码将无法读取，
+    /// 连接时会要求重新输入，但不会破坏配置的加载。
+    /// 解析/序列化本身位于 <see cref="ConnectionsJson"/>（纯逻辑，带测试）。
     /// </summary>
     public sealed class ConnectionCatalog : IDisposable
     {
@@ -48,7 +48,7 @@ namespace SsmsQuickTools.Features.QuickConnect
 
         public string ConfigPath => _configPath;
 
-        /// <summary>Copias de las conexiones cargadas: quien las reciba no puede alterar el catalogo.</summary>
+        /// <summary>已加载连接的副本：接收方无法修改目录本身。</summary>
         public IReadOnlyList<ConnectionEntry> Connections
         {
             get
@@ -76,8 +76,8 @@ namespace SsmsQuickTools.Features.QuickConnect
         }
 
         /// <summary>
-        /// Inserta o reemplaza (por nombre, case-insensitive) y guarda en disco. Devuelve la entrada
-        /// tal como quedo almacenada, con el password ya resuelto.
+        /// 插入或替换（按名称，不区分大小写）并保存到磁盘。返回存储后的条目，
+        /// 其中的密码已解密。
         /// </summary>
         public ConnectionEntry AddOrUpdate(ConnectionEntry entry)
         {
@@ -103,7 +103,7 @@ namespace SsmsQuickTools.Features.QuickConnect
             return stored.Clone();
         }
 
-        /// <summary>Elimina por nombre. Devuelve false si no existia.</summary>
+        /// <summary>按名称删除。若原本不存在则返回 false。</summary>
         public bool Remove(string name)
         {
             var list = Snapshot();
@@ -138,12 +138,12 @@ namespace SsmsQuickTools.Features.QuickConnect
             }
             catch (IOException)
             {
-                // el archivo puede estar siendo escrito justo cuando se dispara el evento; se
-                // ignora, va a quedar la version anterior hasta el proximo cambio detectado.
+                // 事件触发时文件可能正在被写入；忽略此次异常，
+                // 在检测到下一次更改之前将保留之前的版本。
             }
             catch (Exception)
             {
-                // JSON invalido: se mantiene la ultima configuracion valida cargada.
+                // JSON 无效：保留上次加载的有效配置。
             }
         }
 
@@ -165,24 +165,24 @@ namespace SsmsQuickTools.Features.QuickConnect
 
             if (stored.Name.Length == 0)
             {
-                throw new ArgumentException("La conexion necesita un nombre.", nameof(entry));
+                throw new ArgumentException("连接必须有名称。", nameof(entry));
             }
 
             if (stored.Server.Length == 0)
             {
-                throw new ArgumentException("La conexion necesita un servidor.", nameof(entry));
+                throw new ArgumentException("连接必须有服务器。", nameof(entry));
             }
 
             if (stored.Database.Length == 0)
             {
-                throw new ArgumentException("La conexion necesita una base de datos.", nameof(entry));
+                throw new ArgumentException("连接必须有数据库。", nameof(entry));
             }
 
             if (stored.Authentication == ConnectionAuthentication.SqlServer)
             {
                 if (stored.UserName.Length == 0)
                 {
-                    throw new ArgumentException("SQL Server Authentication necesita un usuario.", nameof(entry));
+                    throw new ArgumentException("SQL Server 身份验证需要用户名。", nameof(entry));
                 }
             }
             else
@@ -198,7 +198,7 @@ namespace SsmsQuickTools.Features.QuickConnect
         {
             var json = ConnectionsJson.Serialize(entries, SecretProtector.Protect);
 
-            // Escritura atomica: el watcher y SSMS pueden estar leyendo el archivo mientras se guarda.
+            // 原子写入：保存时监视器和 SSMS 可能正在读取该文件。
             var tempPath = _configPath + ".tmp";
             File.WriteAllText(tempPath, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
             if (File.Exists(_configPath))

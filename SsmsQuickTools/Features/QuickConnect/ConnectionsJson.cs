@@ -9,9 +9,8 @@ using System.Text;
 namespace SsmsQuickTools.Features.QuickConnect
 {
     /// <summary>
-    /// Lectura y escritura de <c>connections.json</c>. Logica pura (sin dependencias de SSMS ni de
-    /// VS) para poder testearla: el cifrado del password se inyecta como delegate, de modo que los
-    /// tests usan un protector falso y la extension usa <see cref="SecretProtector"/>.
+    /// <c>connections.json</c> 的读写。纯逻辑（不依赖 SSMS 或 VS），以便测试：
+    /// 密码加密通过委托注入，因此测试使用假的保护器，扩展则使用 <see cref="SecretProtector"/>。
     /// </summary>
     public static class ConnectionsJson
     {
@@ -19,11 +18,9 @@ namespace SsmsQuickTools.Features.QuickConnect
         public const string WindowsAuthenticationValue = "windows";
 
         /// <summary>
-        /// Parsea el contenido del archivo. Las entradas incompletas (sin name/server/database) se
-        /// descartan, igual que antes; los nombres duplicados se resuelven quedando el primero
-        /// (case-insensitive), porque el combo y el administrador identifican las conexiones por nombre.
-        /// Tira <see cref="SerializationException"/> si el JSON es invalido: el llamador decide si
-        /// conserva la ultima configuracion valida.
+        /// 解析文件内容。不完整的条目（缺少 name/server/database）会被丢弃，与之前一样；
+        /// 重名时保留第一个（不区分大小写），因为下拉框和管理器都按名称标识连接。
+        /// 若 JSON 无效则抛出 <see cref="SerializationException"/>：是否保留上次的有效配置由调用方决定。
         /// </summary>
         public static List<ConnectionEntry> Parse(string json, Func<string, string> decryptPassword)
         {
@@ -84,8 +81,8 @@ namespace SsmsQuickTools.Features.QuickConnect
                 {
                     entry.UserName = (dto.User ?? string.Empty).Trim();
                     entry.Password = decryptPassword(dto.Password);
-                    // Sin usuario no hay SQL auth posible: se degrada a Windows para no ofrecer en el
-                    // combo una conexion que siempre va a fallar al pedir credenciales.
+                    // 没有用户则无法进行 SQL 身份验证：降级为 Windows 身份验证，
+                    // 以免在下拉框中提供一个在请求凭据时注定失败的连接。
                     if (entry.UserName.Length == 0)
                     {
                         entry.Authentication = ConnectionAuthentication.Windows;
@@ -101,9 +98,8 @@ namespace SsmsQuickTools.Features.QuickConnect
         }
 
         /// <summary>
-        /// Serializa el catalogo con un objeto por linea (2 espacios de sangria), para que el
-        /// archivo siga siendo comodo de editar a mano. El password se cifra con
-        /// <paramref name="encryptPassword"/> y solo se escribe para conexiones SQL.
+        /// 将目录序列化为每行一个对象（缩进 2 个空格），使文件仍便于手动编辑。
+        /// 密码通过 <paramref name="encryptPassword"/> 加密，且仅为 SQL 连接写入。
         /// </summary>
         public static string Serialize(IEnumerable<ConnectionEntry> entries, Func<string, string> encryptPassword)
         {
@@ -146,8 +142,8 @@ namespace SsmsQuickTools.Features.QuickConnect
                 return ConnectionAuthentication.SqlServer;
             }
 
-            // "windows", "integrated", vacio o desconocido: Windows, que es lo unico que existia
-            // antes de agregar autenticacion SQL (compatibilidad con archivos viejos).
+            // "windows"、"integrated"、空值或未知值：Windows，即在加入 SQL 身份验证之前
+            // 唯一存在的类型（兼容旧文件）。
             return ConnectionAuthentication.Windows;
         }
 

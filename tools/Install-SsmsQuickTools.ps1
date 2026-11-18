@@ -14,9 +14,12 @@
          aparece.
       2. Desinstala la version previa antes de instalar, para no dejar dos carpetas
          de extension conviviendo.
-      3. Verifica, leyendo privateregistry.bin, que el GUID del paquete y el del
-         command set hayan quedado registrados. Ese chequeo es el que distingue
-         "instalado" de "instalado y funcional".
+      3. Borra ComponentModelCache / MEFCacheBackup con SSMS cerrado: SSMS cachea
+         el arbol de menus y un cache viejo puede dibujar el menu anterior sin el
+         boton nuevo tras varias reinstalaciones. Luego fuerza /updateconfiguration.
+      4. Verifica, leyendo privateregistry.bin, que el GUID del paquete (ASCII) y
+         el recurso Menus.ctmenu (UTF-16) hayan quedado registrados. Ese chequeo
+         es el que distingue "instalado" de "instalado y funcional".
 
     No toca %APPDATA%\SsmsQuickTools\ (connections.json, autoreplacement.xml).
 
@@ -26,7 +29,7 @@
       2 = no se encontro VSIXInstaller.exe
       3 = no se encontro el .vsix a instalar
       4 = no se encontro privateregistry.bin
-      5 = el pkgdef no quedo registrado
+      5 = el pkgdef no quedo registrado (falta GUID de paquete o Menus.ctmenu)
 
 .PARAMETER VsixPath
     Opcional. Ruta al .vsix. Por defecto, bin\Debug\net48\SsmsQuickTools.vsix.
@@ -50,10 +53,13 @@ $ErrorActionPreference = 'Stop'
 # Debe coincidir con Identity/@Id de SsmsQuickTools\source.extension.vsixmanifest.
 $VsixId = 'SsmsQuickTools.a1c9e6a2-6b7a-4a3e-9b1d-7e6f2f4a9c10'
 
-# GUIDs de PackageGuids (SsmsQuickTools\Guids.cs). El primero lo escribe la clave
-# $RootKey$\Packages, el segundo aparece en Menus/AutoLoadPackages.
+# GUID del paquete (PackageGuids.guidPackage en Guids.cs). El pkgdef lo escribe en
+# $RootKey$\Packages, $RootKey$\Menus y $RootKey$\AutoLoadPackages.
+# OJO: el GUID del command set (2e7f3eab) NO aparece en el pkgdef: solo vive dentro
+# del .cto incrustado en la DLL. Buscarlo en el registro daba falso negativo siempre
+# y hacia que el script informara "FALLO" aunque la instalacion era correcta.
 $PackageGuid = '016d6f06'
-$CmdSetGuid = '2e7f3eab'
+$MenusResource = 'Menus.ctmenu'
 
 # --- 1. SSMS cerrado -------------------------------------------------------
 
@@ -127,14 +133,44 @@ Write-Host 'Desinstalando version previa (si existe) ...'
 & $VsixInstaller '/quiet' "/uninstall:$VsixId" | Out-Null
 Write-Host "  codigo de salida: $LASTEXITCODE"
 
-# --- 5. instalar -----------------------------------------------------------
+# --- 5. limpiar cache y mark de configuracion ------------------------------
+
+# SSMS cachea el arbol de menus (ComponentModelCache) y deja un mark
+# extensions.configurationchanged cuando debe re-hacer el merge del pkgdef. Con
+# instalaciones repetidas, un cache viejo puede seguir dibujando el menu anterior
+# sin el boton nuevo. Se borra con SSMS cerrado (garantizado en el paso 1).
+$instanceRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\SSMS'
+foreach ($dir in (Get-ChildItem -LiteralPath $instanceRoot -Directory -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Name -notlike '*Exp' })) {
+    foreach ($sub in @('ComponentModelCache', 'MEFCacheBackup')) {
+        $cache = Join-Path $dir.FullName $sub
+        if (Test-Path -LiteralPath $cache) {
+            Get-ChildItem -LiteralPath $cache -Force -ErrorAction SilentlyContinue |
+                Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+            Write-Host "  cache limpiada: $cache"
+        }
+    }
+    $mark = Join-Path $dir.FullName 'extensions.configurationchanged'
+    # No se borra el mark: SSMS lo consume al arrancar y es lo que dispara el
+    # re-merge del pkgdef. Si queda colgado, forzamos /updateconfiguration abajo.
+}
+
+# --- 6. instalar -----------------------------------------------------------
 
 Write-Host 'Instalando ...'
 & $VsixInstaller '/quiet' $VsixPath | Out-Null
 $installExit = $LASTEXITCODE
 Write-Host "  codigo de salida: $installExit"
 
-# --- 6. verificar registro -------------------------------------------------
+# Forzar re-merge de pkgdefs: SSMS tiene el mismo switch /updateconfiguration que VS.
+$ssmsExe = Join-Path (Split-Path $VsixInstaller -Parent) 'Ssms.exe'
+if (Test-Path -LiteralPath $ssmsExe) {
+    Write-Host 'Forzando /updateconfiguration ...'
+    & $ssmsExe '/updateconfiguration' | Out-Null
+    Write-Host "  codigo de salida: $LASTEXITCODE"
+}
+
+# --- 7. verificar registro -------------------------------------------------
 
 $instanceRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\SSMS'
 $hive = $null
@@ -151,17 +187,20 @@ if (-not $hive) {
 }
 
 $bytes = [System.IO.File]::ReadAllBytes($hive)
+$ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
 $text = [System.Text.Encoding]::Unicode.GetString($bytes)
 
-$hasPackage = $text.Contains($PackageGuid)
-$hasCmdSet = $text.Contains($CmdSetGuid)
+# El pkgdef registra el paquete con GUID en texto ASCII y el recurso del menu
+# (Menus.ctmenu) como valor REG_SZ en UTF-16. Verificar ambos.
+$hasPackage = $ascii.Contains($PackageGuid)
+$hasMenus = $text.Contains($MenusResource)
 
 Write-Host ''
 Write-Host "Verificacion del registro ($hive):"
-Write-Host ("  Packages    {0} : {1}" -f $PackageGuid, $hasPackage)
-Write-Host ("  Menus/AutoLoad {0} : {1}" -f $CmdSetGuid, $hasCmdSet)
+Write-Host ("  Packages   {0} : {1}" -f $PackageGuid, $hasPackage)
+Write-Host ("  Menus      {0} : {1}" -f $MenusResource, $hasMenus)
 
-if ($hasPackage -and $hasCmdSet) {
+if ($hasPackage -and $hasMenus) {
     Write-Host ''
     Write-Host 'OK: extension registrada. Abri SSMS y mira Tools > Quick Tools.' -ForegroundColor Green
     Write-Host 'Si el menu sigue sin aparecer, arranca SSMS con /log y revisa ActivityLog.xml' -ForegroundColor Gray

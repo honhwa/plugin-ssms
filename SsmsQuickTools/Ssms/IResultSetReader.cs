@@ -3,8 +3,8 @@ using System.Collections.Generic;
 namespace SsmsQuickTools.Ssms
 {
     /// <summary>
-    /// Un resultado leido del grid de SSMS: nombres de columna y filas como texto tal como
-    /// las muestra el grid (sin tipos SQL - eso se infiere despues en ValuesScriptBuilder).
+    /// 从 SSMS 网格读取的结果：列名和以文本表示的行，与网格显示的内容一致
+    /// （不含 SQL 类型——类型稍后由 ValuesScriptBuilder 推断）。
     /// </summary>
     public sealed class ResultSetData
     {
@@ -12,10 +12,9 @@ namespace SsmsQuickTools.Ssms
         public IReadOnlyList<string[]> Rows { get; }
 
         /// <summary>
-        /// true si estos datos vienen de una seleccion explicita de celdas en el grid (en vez
-        /// del grid completo). <see cref="ClipboardTsvReader"/> nunca puede saberlo con
-        /// certeza y siempre reporta false. Usado por comandos que requieren seleccion
-        /// explicita, como "Copiar seleccion como XML Spreadsheet".
+        /// 若这些数据来自网格中显式选择的单元格（而非整个网格）则为 true。
+        /// <see cref="ClipboardTsvReader"/> 无法确定这一点，始终报告 false。
+        /// 供要求显式选择的命令使用，例如"将所选内容复制为 XML Spreadsheet"。
         /// </summary>
         public bool HasSelection { get; }
 
@@ -28,15 +27,15 @@ namespace SsmsQuickTools.Ssms
     }
 
     /// <summary>
-    /// Fuente de datos para "Copiar resultado como script SELECT". Hay dos implementaciones:
-    /// <see cref="GridReader"/> (principal, lee el grid activo directamente) y
-    /// <see cref="ClipboardTsvReader"/> (fallback manual, si el usuario copio el grid con Ctrl+C).
+    /// "将结果复制为 SELECT 脚本"的数据源。有两种实现：
+    /// <see cref="GridReader"/>（主要实现，直接读取活动网格）和
+    /// <see cref="ClipboardTsvReader"/>（手动回退，当用户用 Ctrl+C 复制了网格时）。
     /// </summary>
     public interface IResultSetReader
     {
         /// <summary>
-        /// Intenta leer el resultado. Devuelve null si esta fuente no pudo obtener datos
-        /// (nunca lanza para errores esperables, para poder encadenar con un fallback).
+        /// 尝试读取结果。若此数据源无法获取数据则返回 null
+        /// （对于可预期的错误不会抛出异常，以便串联回退方案）。
         /// </summary>
         ResultSetData TryRead(out string failureReason);
     }

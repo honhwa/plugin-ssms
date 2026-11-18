@@ -11,9 +11,9 @@ using SsmsQuickTools.Ssms;
 namespace SsmsQuickTools.Features.AutoReplacement
 {
     /// <summary>
-    /// Ciclo de vida del enganche de Auto Replacement: engancha la vista de texto activa al
-    /// arrancar y cada vista nueva que SSMS registre despues (IVsTextManagerEvents), asignando un
-    /// <see cref="AutoReplacementCommandFilter"/> por vista de forma idempotente.
+    /// Auto Replacement 挂钩的生命周期：启动时挂钩当前活动的文本视图，
+    /// 以及之后 SSMS 注册的每个新视图 (IVsTextManagerEvents)，以幂等方式为每个视图分配一个
+    /// <see cref="AutoReplacementCommandFilter"/>。
     /// </summary>
     public sealed class AutoReplacementService : IVsTextManagerEvents, IDisposable
     {
@@ -24,12 +24,10 @@ namespace SsmsQuickTools.Features.AutoReplacement
         private IConnectionPoint _connectionPoint;
         private int _cookie;
 
-        // GUID del language service de la primera vista de texto que se vea (arranque, o el
-        // primer OnRegisterView). En una instalacion de SSMS eso es, en la practica, siempre una
-        // ventana de query T-SQL: es la unica clase de editor de texto que SSMS abre por su
-        // cuenta. No se hardcodea el GUID del language service T-SQL (no es un valor documentado
-        // ni estable entre builds de SSMS); se aprende una sola vez y sirve despues para no
-        // engancharse a editores de texto de otras extensiones/ventanas de herramientas.
+        // 第一个出现的文本视图（启动时，或第一个 OnRegisterView）的 language service GUID。
+        // 在 SSMS 安装中，实际上这始终是 T-SQL 查询窗口：这是 SSMS 自行打开的唯一一种文本编辑器。
+        // 不硬编码 T-SQL language service 的 GUID（它既不是文档化的值，在 SSMS 各版本之间也不稳定）；
+        // 只学习一次，之后用于避免挂钩到其他扩展/工具窗口的文本编辑器。
         private Guid? _sqlLanguageServiceId;
 
         public AutoReplacementService(AutoReplacementCatalog catalog)
@@ -90,11 +88,10 @@ namespace SsmsQuickTools.Features.AutoReplacement
         }
 
         /// <summary>
-        /// True si <paramref name="view"/> es una ventana de query T-SQL, para no engancharse a
-        /// editores de texto de otras extensiones u otras ventanas de herramientas con buffer.
-        /// Ver comentario de <see cref="_sqlLanguageServiceId"/>: la primera vista que se ve
-        /// establece el GUID de referencia; si todavia no hay uno, se asume que si (arranque de
-        /// SSMS con una ventana de query ya abierta) y esa vista fija el GUID de referencia.
+        /// 若 <paramref name="view"/> 是 T-SQL 查询窗口则返回 True，以避免挂钩到
+        /// 其他扩展的文本编辑器或带有缓冲区的其他工具窗口。
+        /// 参见 <see cref="_sqlLanguageServiceId"/> 的注释：第一个出现的视图设定参考 GUID；
+        /// 若尚无参考值，则假定为是（SSMS 启动时已打开一个查询窗口），并由该视图确定参考 GUID。
         /// </summary>
         private bool IsSqlEditorBuffer(IVsTextView view)
         {
@@ -102,8 +99,8 @@ namespace SsmsQuickTools.Features.AutoReplacement
 
             if (!TryGetLanguageServiceId(view, out var languageServiceId))
             {
-                // No se pudo leer el language service: solo enganchar si todavia no hay
-                // referencia (arranque), para no dejar la funcion sin poder engancharse nunca.
+                // 无法读取 language service：仅在尚无参考值时（启动阶段）挂钩，
+                // 以免该功能永远无法挂钩。
                 return _sqlLanguageServiceId == null;
             }
 
@@ -153,12 +150,12 @@ namespace SsmsQuickTools.Features.AutoReplacement
         public void OnUserPreferencesChanged(VIEWPREFERENCES[] pViewPrefs, FRAMEPREFERENCES[] pFramePrefs,
             LANGPREFERENCES[] pLangPrefs, FONTCOLORPREFERENCES[] pColorPrefs)
         {
-            // No aplica: Auto Replacement no depende de preferencias de vista.
+            // 不适用：Auto Replacement 不依赖视图首选项。
         }
 
         public void OnRegisterMarkerType(int iMarkerType)
         {
-            // No aplica: Auto Replacement no registra tipos de marcador de texto.
+            // 不适用：Auto Replacement 不注册文本标记类型。
         }
 
         public void Dispose()

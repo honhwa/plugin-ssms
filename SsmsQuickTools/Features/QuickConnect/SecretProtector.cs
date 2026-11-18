@@ -5,14 +5,13 @@ using System.Text;
 namespace SsmsQuickTools.Features.QuickConnect
 {
     /// <summary>
-    /// Cifra/descifra el password de las conexiones SQL con DPAPI (ambito CurrentUser): solo la
-    /// cuenta de Windows que lo escribio puede descifrarlo, en esa maquina. Si el archivo se copia
-    /// a otra cuenta o a otra maquina, <see cref="Unprotect"/> devuelve null y el password se pide
-    /// de nuevo (no se rompe la carga del catalogo).
+    /// 使用 DPAPI（CurrentUser 范围）加密/解密 SQL 连接的密码：只有写入该密码的 Windows 账户
+    /// 在该计算机上才能解密。若文件被复制到其他账户或其他计算机，<see cref="Unprotect"/> 返回 null，
+    /// 并会重新要求输入密码（不会破坏目录的加载）。
     /// </summary>
     internal static class SecretProtector
     {
-        /// <summary>Marca que distingue un valor cifrado por nosotros de uno escrito a mano.</summary>
+        /// <summary>前缀，用于区分由我们加密的值与手动写入的值。</summary>
         public const string Prefix = "dpapi:";
 
         public static string Protect(string plainText)
@@ -30,9 +29,9 @@ namespace SsmsQuickTools.Features.QuickConnect
         }
 
         /// <summary>
-        /// Devuelve el password en claro, o null si el valor esta vacio o no se puede descifrar.
-        /// Un valor sin <see cref="Prefix"/> se devuelve tal cual: permite escribir el password a
-        /// mano en connections.json (al proximo guardado desde la UI queda cifrado).
+        /// 返回明文密码；若值为空或无法解密则返回 null。
+        /// 不带 <see cref="Prefix"/> 的值将原样返回：这允许在 connections.json 中手动写入密码
+        /// （下次通过 UI 保存时会被加密）。
         /// </summary>
         public static string Unprotect(string storedValue)
         {
@@ -58,7 +57,7 @@ namespace SsmsQuickTools.Features.QuickConnect
             }
             catch (CryptographicException)
             {
-                // Guardado por otro usuario/maquina, o el blob se corrompio.
+                // 由其他用户/计算机保存，或密文已损坏。
                 return null;
             }
         }

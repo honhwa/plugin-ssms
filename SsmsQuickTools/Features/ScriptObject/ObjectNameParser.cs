@@ -4,8 +4,8 @@ using System.Text;
 namespace SsmsQuickTools.Features.ScriptObject
 {
     /// <summary>
-    /// Nombre de objeto normalizado: base de datos (opcional), esquema (opcional, default
-    /// "dbo") y nombre. Logica pura, sin dependencias de SSMS.
+    /// 规范化的对象名称：数据库（可选）、架构（可选，默认 "dbo"）和名称。
+    /// 纯逻辑，不依赖 SSMS。
     /// </summary>
     public sealed class ParsedObjectName
     {
@@ -20,10 +20,10 @@ namespace SsmsQuickTools.Features.ScriptObject
             Name = name;
         }
 
-        /// <summary>Nombre entre corchetes calificado por esquema, ej. [dbo].[Clientes].</summary>
+        /// <summary>由架构限定的方括号名称，例如 [dbo].[Clientes]。</summary>
         public string QuotedSchemaQualifiedName => $"{Quote(Schema)}.{Quote(Name)}";
 
-        /// <summary>Nombre completo entre corchetes, incluida la base si se especifico.</summary>
+        /// <summary>完整的方括号名称，若指定了数据库则包含数据库部分。</summary>
         public string QuotedFullName => Database == null
             ? QuotedSchemaQualifiedName
             : $"{Quote(Database)}.{QuotedSchemaQualifiedName}";
@@ -32,9 +32,9 @@ namespace SsmsQuickTools.Features.ScriptObject
     }
 
     /// <summary>
-    /// Parsea el texto seleccionado en el editor (o la palabra bajo el cursor) como un nombre
-    /// de objeto SQL: soporta "db.schema.obj", "[db].[schema].[obj]", "schema.obj", "obj",
-    /// con o sin corchetes en cada parte, mezclados.
+    /// 将编辑器中选中的文本（或光标下的单词）解析为 SQL 对象名称：
+    /// 支持 "db.schema.obj"、"[db].[schema].[obj]"、"schema.obj"、"obj"，
+    /// 各部分可带或不带方括号，也可混合使用。
     /// </summary>
     public static class ObjectNameParser
     {
@@ -73,7 +73,7 @@ namespace SsmsQuickTools.Features.ScriptObject
         }
 
         /// <summary>
-        /// Separa por puntos respetando corchetes (un punto dentro de [ ] no separa).
+        /// 按点号拆分，同时考虑方括号（[ ] 内的点号不作为分隔符）。
         /// </summary>
         private static System.Collections.Generic.List<string> SplitParts(string text)
         {

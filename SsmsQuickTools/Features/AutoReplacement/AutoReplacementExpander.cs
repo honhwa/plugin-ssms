@@ -1,7 +1,7 @@
 namespace SsmsQuickTools.Features.AutoReplacement
 {
     /// <summary>
-    /// Texto final a insertar y donde debe quedar el cursor/seleccion tras la expansion.
+    /// 展开后要插入的最终文本，以及光标/选中内容应停留的位置。
     /// </summary>
     public sealed class ExpansionResult
     {
@@ -11,7 +11,7 @@ namespace SsmsQuickTools.Features.AutoReplacement
     }
 
     /// <summary>
-    /// Aplica CursorPositionMarker/SelectReplacement al texto de Replacement. Logica pura.
+    /// 将 CursorPositionMarker/SelectReplacement 应用到 Replacement 文本。纯逻辑。
     /// </summary>
     public static class AutoReplacementExpander
     {

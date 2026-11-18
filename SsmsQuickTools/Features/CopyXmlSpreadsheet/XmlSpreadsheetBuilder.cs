@@ -9,12 +9,10 @@ using SsmsQuickTools.Features.ScriptData;
 namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
 {
     /// <summary>
-    /// Genera un documento XML Spreadsheet 2003 (SpreadsheetML) a partir de un resultado de
-    /// grid, preservando tipo y precision: encabezados en negrita, numeros/monetarios como
-    /// <c>Number</c> solo si el valor hace round-trip exacto en un double (si no, como texto),
-    /// fechas como <c>DateTime</c> (hasta milisegundos), y el resto como <c>String</c>. Logica
-    /// pura, sin dependencias de SSMS: reutiliza <see cref="ValuesScriptBuilder.InferColumnTypes"/>
-    /// para decidir la categoria de cada columna a partir del texto de las celdas.
+    /// 从网格结果生成 XML Spreadsheet 2003 (SpreadsheetML) 文档，保留类型与精度：
+    /// 表头加粗，数字/货币值仅在 double 中可精确往返时写为 <c>Number</c>（否则写为文本），
+    /// 日期写为 <c>DateTime</c>（精确到毫秒），其余写为 <c>String</c>。纯逻辑，不依赖 SSMS：
+    /// 复用 <see cref="ValuesScriptBuilder.InferColumnTypes"/>，根据单元格文本决定每列的类别。
     /// </summary>
     public static class XmlSpreadsheetBuilder
     {
@@ -32,11 +30,11 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
         {
             if (columns == null || columns.Count == 0)
             {
-                throw new ArgumentException("Se necesita al menos una columna.", nameof(columns));
+                throw new ArgumentException("至少需要提供一列。", nameof(columns));
             }
             if (rows == null)
             {
-                throw new ArgumentException("Filas nulas.", nameof(rows));
+                throw new ArgumentException("行数据为 null。", nameof(rows));
             }
 
             var columnCount = columns.Count;
@@ -45,8 +43,8 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
 
             var cellTypes = new CellXmlType[rowCount, columnCount];
             var cellValues = new string[rowCount, columnCount];
-            var columnScale = new int[columnCount]; // maxima cantidad de decimales vista, por columna numerica
-            var columnDateOnly = new bool?[columnCount]; // null: sin celdas DateTime; true: todas sin hora; false: alguna con hora
+            var columnScale = new int[columnCount]; // 每个数字列中观测到的最大小数位数
+            var columnDateOnly = new bool?[columnCount]; // null：无 DateTime 单元格；true：全部无时间部分；false：存在含时间的
 
             for (var c = 0; c < columnCount; c++)
             {
@@ -97,7 +95,7 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
                             }
                             break;
 
-                        default: // UniqueIdentifier, NVarChar
+                        default: // UniqueIdentifier、NVarChar
                             cellTypes[r, c] = CellXmlType.String;
                             cellValues[r, c] = raw;
                             break;
@@ -199,11 +197,10 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
         }
 
         /// <summary>
-        /// Intenta clasificar una celda numerica (columna Bit/Int/BigInt/Decimal) como
-        /// <c>Number</c> exacto: sin separador de miles, sin ceros a la izquierda espurios, y
-        /// dentro de los ~15 digitos significativos que un double IEEE-754 representa sin
-        /// perdida. Si algo de esto falla, la celda debe caer a <c>String</c> (ver M4 en
-        /// docs/PLAN.md, "Reglas de exactitud").
+        /// 尝试将数字单元格（Bit/Int/BigInt/Decimal 列）归类为精确的 <c>Number</c>：
+        /// 无千位分隔符、无多余的前导零，并且处于 IEEE-754 double 可无损表示的约 15 位有效数字之内。
+        /// 若其中任一条件不满足，该单元格应退化为 <c>String</c>（见 docs/PLAN.md 的 M4
+        /// "精确性规则"）。
         /// </summary>
         private static bool TryFormatNumericCell(string raw, out string formatted, out int decimalPlaces)
         {
@@ -213,7 +210,7 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
             var trimmed = raw.Trim();
             if (trimmed.Length == 0 || trimmed.IndexOf(',') >= 0)
             {
-                return false; // separador de miles: ValuesScriptBuilder lo acepta, nosotros no
+                return false; // 千位分隔符：ValuesScriptBuilder 接受，但我们不接受
             }
 
             var body = trimmed;
@@ -233,14 +230,14 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
 
             if (intPart.Length > 1 && intPart[0] == '0')
             {
-                return false; // ceros a la izquierda: "00123" no es un numero, es un codigo
+                return false; // 前导零："00123" 不是数字，而是代码
             }
 
             if (dotIndex < 0)
             {
                 if (!long.TryParse(trimmed, NumberStyles.Integer | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var asLong))
                 {
-                    return false; // no entra en long: bigint mas grande que eso, mucho menos en un double
+                    return false; // 超出 long 范围：比这更大的 bigint 更放不进 double
                 }
                 if (asLong < -9007199254740991L || asLong > 9007199254740991L) // -(2^53-1) .. 2^53-1
                 {
@@ -276,18 +273,18 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
         private static readonly Regex FractionSecondsPattern = new Regex(@"\.(\d+)", RegexOptions.Compiled);
 
         /// <summary>
-        /// Intenta clasificar una celda de columna DateTime2 como <c>DateTime</c> de
-        /// SpreadsheetML: hasta 3 digitos de fraccion de segundo, fecha desde 1900-01-01, y sin
-        /// ser un valor solo-hora (SpreadsheetML no tiene un tipo "time" limpio). Si algo de
-        /// esto falla, la celda cae a <c>String</c> con el texto exacto.
+        /// 尝试将 DateTime2 列的单元格归类为 SpreadsheetML 的 <c>DateTime</c>：
+        /// 秒的小数部分最多 3 位，日期自 1900-01-01 起，且不能是纯时间值
+        /// （SpreadsheetML 没有专门的 "time" 类型）。若其中任一条件不满足，该单元格退化为
+        /// <c>String</c>，保留原始文本。
         /// </summary>
         private static bool TryFormatDateTimeCell(string raw, out string formatted, out bool isDateOnly)
         {
             formatted = null;
             isDateOnly = false;
 
-            // Valor solo-hora ("10:20:30", "10:20:30.1234567"): sin separador de fecha, se
-            // descarta -> String, para no inventarle una fecha arbitraria.
+            // 纯时间值（"10:20:30"、"10:20:30.1234567"）：没有日期分隔符，
+            // 予以舍弃 -> String，以免凭空为其编造一个日期。
             if (raw.IndexOf(':') >= 0 && raw.IndexOfAny(new[] { '-', '/' }) < 0)
             {
                 return false;
@@ -300,7 +297,7 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
 
             if (parsed.Year < 1900)
             {
-                return false; // fuera del sistema de fecha serial de Excel
+                return false; // 超出 Excel 日期序列系统的范围
             }
 
             var fractionDigits = 0;
@@ -310,7 +307,7 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
                 fractionDigits = match.Groups[1].Value.Length;
                 if (fractionDigits > 3)
                 {
-                    return false; // datetime2(4..7): truncar en silencio no es aceptable
+                    return false; // datetime2(4..7)：静默截断是不可接受的
                 }
             }
 
@@ -342,8 +339,8 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
         }
 
         /// <summary>
-        /// Escapa entidades XML y elimina caracteres de control ilegales en XML 1.0
-        /// (se preservan tab/CR/LF).
+        /// 转义 XML 实体，并移除 XML 1.0 中非法的控制字符
+        /// （保留 tab/CR/LF）。
         /// </summary>
         private static string XmlEscape(string value)
         {

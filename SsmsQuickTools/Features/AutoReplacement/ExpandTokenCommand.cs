@@ -7,10 +7,9 @@ using SsmsQuickTools.Ssms;
 namespace SsmsQuickTools.Features.AutoReplacement
 {
     /// <summary>
-    /// Comando manual "Expandir token" en el menu Quick Tools, con atajo de teclado. Plan C
-    /// (docs/PLAN.md:309-313): entrega la funcion aunque el filtro de comandos sobre Enter no se
-    /// enganche en alguna version futura de SSMS. Ejecuta la misma logica que
-    /// AutoReplacementCommandFilter, sobre la vista activa en lugar de "su" vista.
+    /// Quick Tools 菜单中的手动"展开 token"命令，带键盘快捷键。计划 C
+    /// (docs/PLAN.md:309-313)：即使 Enter 命令过滤器在某个未来版本的 SSMS 中无法挂钩，也提供此功能。
+    /// 执行与 AutoReplacementCommandFilter 相同的逻辑，但作用于活动视图而非"其自身"视图。
     /// </summary>
     public sealed class ExpandTokenCommand
     {
@@ -52,21 +51,21 @@ namespace SsmsQuickTools.Features.AutoReplacement
             var token = TokenScanner.ExtractTokenBeforeCaret(linePrefix);
             if (token == null)
             {
-                MessageBox.Show("No hay ningun token pegado al cursor.", "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("光标前没有 token。", "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             var entry = _catalog.FindByToken(token.Text);
             if (entry == null)
             {
-                MessageBox.Show($"'{token.Text}' no es un token configurado en autoreplacement.xml.", "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show($"'{token.Text}' 不是 autoreplacement.xml 中配置的 token。", "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             var textUpToCaret = TextViewEditor.GetTextFromStartToCaret(view, caretLine, caretColumn);
             if (SqlContextScanner.IsInsideLiteralOrComment(textUpToCaret))
             {
-                MessageBox.Show("El cursor esta dentro de una cadena o un comentario.", "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("光标位于字符串或注释内。", "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 

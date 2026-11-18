@@ -10,24 +10,21 @@ using Xunit;
 namespace SsmsQuickTools.Tests
 {
     /// <summary>
-    /// Round-trip real contra el motor: TSV de fixture -> TsvParser -> ValuesScriptBuilder ->
-    /// ejecutar el script generado -> comparar filas devueltas contra el fixture. Cierra el
-    /// hueco que los unit tests de <see cref="ValuesScriptBuilderTests"/> no cubren: que el SQL
-    /// generado de verdad EJECUTE, no solo que el texto tenga la forma esperada.
+    /// 针对数据库引擎的真实往返测试：fixture 中的 TSV -> TsvParser -> ValuesScriptBuilder ->
+    /// 执行生成的脚本 -> 将返回的行与 fixture 比较。它填补了 <see cref="ValuesScriptBuilderTests"/>
+    /// 的单元测试未覆盖的空白：验证生成的 SQL 确实能执行，而不仅仅是文本形式符合预期。
     ///
-    /// El script real produce <c>INSERT INTO XXXXXXXX ...</c>, que no ejecuta solo (el marcador
-    /// no es una tabla real). Para poder correr el round-trip se quita el prefijo <c>INSERT INTO
-    /// XXXXXXXX</c> con <see cref="ToSelectOnly"/> y se ejecuta el <c>SELECT * FROM (VALUES ...)</c>
-    /// suelto, que sí es válido por sí mismo.
+    /// 实际脚本会生成 <c>INSERT INTO XXXXXXXX ...</c>，它无法单独执行（该标记并非真实表）。
+    /// 为运行往返测试，用 <see cref="ToSelectOnly"/> 去掉 <c>INSERT INTO XXXXXXXX</c> 前缀，
+    /// 然后单独执行本身即有效的 <c>SELECT * FROM (VALUES ...)</c>。
     ///
-    /// Se salta entero si SSMSQT_TEST_CONNECTION no esta definida, para que `dotnet test` siga
-    /// verde en una maquina sin servidor. En la maquina de desarrollo:
+    /// 若未定义 SSMSQT_TEST_CONNECTION，则整体跳过，以便在没有服务器的机器上 `dotnet test`
+    /// 仍能通过。在开发机上：
     ///   SSMSQT_TEST_CONNECTION=Server=LENOVOJOSE\DEV01;Database=Figuritas;Integrated Security=true;TrustServerCertificate=true
     ///
-    /// Los .tsv en Fixtures/ estan escritos a mano imitando el formato que produce el grid de
-    /// SSMS; lo ideal (Capa 3 del plan) es reemplazarlos por TSV capturado de verdad con Ctrl+C
-    /// en SSMS, que es la unica forma de confirmar el formato exacto de fecha/decimal/GUID que
-    /// usa el grid en la practica.
+    /// Fixtures/ 中的 .tsv 是手工编写的，模仿 SSMS 网格生成的格式；理想做法（计划的第 3 层）
+    /// 是将其替换为在 SSMS 中用 Ctrl+C 真实捕获的 TSV，这是确认网格实际使用的
+    /// 日期/小数/GUID 确切格式的唯一方法。
     /// </summary>
     public class ScriptRoundTripTests
     {
@@ -37,8 +34,8 @@ namespace SsmsQuickTools.Tests
         private static bool HasConnection => !string.IsNullOrWhiteSpace(ConnectionString);
 
         /// <summary>
-        /// Quita el prefijo <c>INSERT INTO XXXXXXXX</c> de cada statement, dejando los
-        /// <c>SELECT * FROM (VALUES ...) v (...)</c> sueltos y ejecutables por separado.
+        /// 去掉每条语句的 <c>INSERT INTO XXXXXXXX</c> 前缀，使
+        /// <c>SELECT * FROM (VALUES ...) v (...)</c> 独立且可单独执行。
         /// </summary>
         private static string ToSelectOnly(string sql) =>
             sql.Replace("INSERT INTO " + ValuesScriptBuilder.DefaultTargetTable + Environment.NewLine, string.Empty);
@@ -87,15 +84,14 @@ namespace SsmsQuickTools.Tests
         [SkippableFact]
         public void SeleccionParcial_ScriptGeneradoEjecutaYDevuelveLaFilaSeleccionada()
         {
-            // Fixture capturado en SSMS real (checklist Capa 3, paso 2): seleccionar un
-            // subconjunto de filas del grid de tipos_mixtos y copiar. Solo cubre seleccion
-            // parcial de FILAS -- la captura recibida trae las 7 columnas completas, asi que
-            // seleccion parcial de COLUMNAS sigue sin evidencia real.
+            // 在真实 SSMS 中捕获的 fixture（第 3 层清单，第 2 步）：在 tipos_mixtos 网格中
+            // 选择行的子集并复制。仅覆盖行的部分选择——收到的捕获包含全部 7 列，
+            // 因此列的部分选择仍没有真实验证。
             Skip.IfNot(HasConnection, "SSMSQT_TEST_CONNECTION no esta definida.");
 
             var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "tipos_mixtos_seleccion_parcial.tsv");
             var data = TsvParser.Parse(File.ReadAllText(fixturePath));
-            Assert.Single(data.Rows); // confirma que la captura es en efecto un subconjunto (1 de 2 filas)
+            Assert.Single(data.Rows); // 确认捕获确实是子集（2 行中的 1 行）
 
             var sql = ValuesScriptBuilder.Build(data.Columns.ToList(), data.Rows.ToList());
 
@@ -116,11 +112,10 @@ namespace SsmsQuickTools.Tests
         [SkippableFact]
         public void Volumen1500FilasReales_DoceColumnasSysObjects_EjecutaYDevuelveMismaCantidad()
         {
-            // Fixture capturado en SSMS real (checklist Capa 3, paso 4): 1500 filas de
-            // sys.objects, 12 columnas mixtas (int negativo, NULL, char(2) con espacio final,
-            // datetime2, bit). A diferencia del test sintetico de mas abajo (una sola columna
-            // Id), este ejercita la particion en bloques de 1000 con inferencia de tipos real
-            // por columna en cada bloque.
+            // 在真实 SSMS 中捕获的 fixture（第 3 层清单，第 4 步）：sys.objects 的 1500 行，
+            // 12 个混合列（负 int、NULL、带尾随空格的 char(2)、datetime2、bit）。
+            // 与下面那个合成测试（仅一列 Id）不同，此处检验的是按 1000 行分块，
+            // 且每一块都进行真实的按列类型推断。
             Skip.IfNot(HasConnection, "SSMSQT_TEST_CONNECTION no esta definida.");
 
             var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "volumen_1500filas.tsv");
@@ -195,10 +190,9 @@ namespace SsmsQuickTools.Tests
             using (var connection = new SqlConnection(ConnectionString))
             {
                 connection.Open();
-                // SET PARSEONLY separa "no compila" (fallaria aca) de "compila pero devuelve
-                // datos distintos" (lo verifica el test de arriba). Se usa ToSelectOnly porque
-                // "INSERT INTO XXXXXXXX" falla con "Invalid object name" (resolucion de nombre
-                // de objeto, no error de sintaxis) incluso bajo PARSEONLY.
+                // SET PARSEONLY 用于区分"无法编译"（会在此处失败）与"能编译但返回数据不同"
+                // （由上面的测试验证）。使用 ToSelectOnly 是因为 "INSERT INTO XXXXXXXX"
+                // 即使在 PARSEONLY 下也会因"对象名无效"而失败（那是对象名解析问题，而非语法错误）。
                 using (var command = new SqlCommand("SET PARSEONLY ON;" + sql + "SET PARSEONLY OFF;", connection))
                 {
                     var ex = Record.Exception(() => command.ExecuteNonQuery());
@@ -207,10 +201,10 @@ namespace SsmsQuickTools.Tests
             }
         }
 
-        // Comparacion a texto normalizado. Solo int/bigint/decimal/bit vuelven con su tipo SQL
-        // real (los literales numericos sin comillas SI se tipan sin CAST); datetime2 y
-        // uniqueidentifier vuelven como varchar/nvarchar (ver NormalizeExpected), asi que el
-        // driver los entrega como string y caen en el default de abajo, sin reformatear.
+        // 以规范化文本进行比较。只有 int/bigint/decimal/bit 会以其真实 SQL 类型返回
+        // （无引号的数字字面量无需 CAST 就会被类型化）；datetime2 和 uniqueidentifier
+        // 则以 varchar/nvarchar 返回（见 NormalizeExpected），因此驱动程序将其作为字符串交付，
+        // 落入下面的 default 分支，不做重新格式化。
         private static string NormalizeCell(object value)
         {
             switch (value)
@@ -230,14 +224,12 @@ namespace SsmsQuickTools.Tests
             {
                 return null;
             }
-            // No parsear/reformatear fecha o guid aca: HALLAZGO confirmado con SQL_VARIANT_PROPERTY
-            // contra el motor real -- sin CAST explicito, un literal '...' entre comillas (datetime2,
-            // uniqueidentifier) NO se convierte a su tipo. Queda varchar/nvarchar tal cual el texto,
-            // porque nada en "SELECT * FROM cte" fuerza la conversion. docs/PLAN.md asumia que "el
-            // tipo de columna lo infiere el motor a partir de todos los literales de la tabla
-            // derivada" -- cierto solo para literales NUMERICOS sin comillas (int/bigint/decimal/bit);
-            // para datetime2/uniqueidentifier, el motor los ve como texto. Por eso la comparacion es
-            // texto contra texto, no tipo contra tipo.
+            // 此处不解析/重新格式化日期或 guid：已通过对真实引擎使用 SQL_VARIANT_PROPERTY 确认的发现——
+            // 没有显式 CAST 时，带引号的字面量 '...'（datetime2、uniqueidentifier）不会转换为其类型。
+            // 它保持为 varchar/nvarchar，与文本一致，因为 "SELECT * FROM cte" 中没有任何内容强制转换。
+            // docs/PLAN.md 曾假定"列类型由引擎根据派生表中的所有字面量推断"——
+            // 这仅对无引号的数字字面量成立（int/bigint/decimal/bit）；
+            // 对 datetime2/uniqueidentifier，引擎将其视为文本。因此比较是文本对文本，而非类型对类型。
             return raw;
         }
     }

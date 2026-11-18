@@ -7,8 +7,8 @@ using Microsoft.VisualStudio.Shell;
 namespace SsmsQuickTools.Features.QuickConnect
 {
     /// <summary>
-    /// Comando "Manage Quick Connections..." del menu Quick Tools: abre el administrador de
-    /// conexiones (alta/edicion/baja sobre connections.json).
+    /// Quick Tools 菜单中的"管理快速连接..."命令：打开连接管理器
+    /// （对 connections.json 进行添加/编辑/删除）。
     /// </summary>
     public sealed class ManageConnectionsCommand
     {
@@ -35,8 +35,8 @@ namespace SsmsQuickTools.Features.QuickConnect
         {
             ThreadHelper.ThrowIfNotOnUIThread();
 
-            // Sin duenio, ShowDialog no queda modal respecto de la ventana de SSMS y puede abrirse
-            // detras; se usa el HWND del proceso (Ssms.exe) como ventana propietaria.
+            // 若没有所有者窗口，ShowDialog 相对 SSMS 窗口将不是模态的，可能显示在后面；
+            // 因此使用进程 (Ssms.exe) 的 HWND 作为所有者窗口。
             var owner = MainWindowHandleWrapper.TryCreate();
             using (var dialog = new ManageConnectionsDialog(_catalog))
             {

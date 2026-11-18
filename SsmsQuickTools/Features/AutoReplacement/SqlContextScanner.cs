@@ -3,9 +3,9 @@ using System.Collections.Generic;
 namespace SsmsQuickTools.Features.AutoReplacement
 {
     /// <summary>
-    /// Determina si el cursor esta dentro de una cadena, un identificador entre corchetes/comillas
-    /// o un comentario T-SQL, escaneando el texto desde el inicio del buffer hasta el cursor.
-    /// Logica pura: no depende del clasificador interno de SSMS (no expuesto).
+    /// 通过从缓冲区开头扫描到光标处的文本，判断光标是否位于字符串、
+    /// 方括号/引号内的标识符或 T-SQL 注释中。
+    /// 纯逻辑：不依赖 SSMS 内部的分类器（未公开）。
     /// </summary>
     public static class SqlContextScanner
     {
@@ -75,7 +75,7 @@ namespace SsmsQuickTools.Features.AutoReplacement
                         {
                             if (Peek(textUpToCaret, i + 1) == '\'')
                             {
-                                i += 2; // '' escapada: sigue dentro de la cadena
+                                i += 2; // '' 转义：仍在字符串内
                             }
                             else
                             {

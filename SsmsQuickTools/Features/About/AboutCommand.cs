@@ -6,9 +6,9 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace SsmsQuickTools.Features.About
 {
     /// <summary>
-    /// Comando "About" en el menu Quick Tools: muestra version y fecha de build (BuildInfo.g.cs,
-    /// generado en SsmsQuickTools.csproj a partir de source.extension.vsixmanifest) y el autor.
-    /// Util para saber que .vsix esta instalado durante el ciclo de pruebas manual contra SSMS.
+    /// Quick Tools 菜单中的"About（关于）"命令：显示版本和构建日期（BuildInfo.g.cs，
+    /// 在 SsmsQuickTools.csproj 中由 source.extension.vsixmanifest 生成）以及作者。
+    /// 用于在针对 SSMS 的手动测试周期中确认安装的是哪个 .vsix。
     /// </summary>
     public sealed class AboutCommand
     {
@@ -34,9 +34,9 @@ namespace SsmsQuickTools.Features.About
         {
             ThreadHelper.ThrowIfNotOnUIThread();
 
-            var text = "Build version: " + BuildInfo.Version + Environment.NewLine
-                     + "Build date: " + BuildInfo.Date + Environment.NewLine
-                     + "Autor: Jose Blando";
+            var text = "构建版本: " + BuildInfo.Version + Environment.NewLine
+                     + "构建日期: " + BuildInfo.Date + Environment.NewLine
+                     + "作者: Jose Blando";
 
             VsShellUtilities.ShowMessageBox(
                 _package,

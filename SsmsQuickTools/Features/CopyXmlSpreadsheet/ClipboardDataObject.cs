@@ -7,15 +7,13 @@ using System.Text;
 namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
 {
     /// <summary>
-    /// <c>IDataObject</c> COM minimo, publicado con <c>OleSetClipboard</c>. Tercer intento de
-    /// escritura al portapapeles para este comando (ver docs/PLAN.md M4): los dos anteriores
-    /// fallaron en pruebas reales contra SSMS 22.6 — <see cref="System.Windows.Forms.DataObject"/>
-    /// expone un <see cref="System.IO.Stream"/> via <c>TYMED_ISTREAM</c> y Excel pide
-    /// <c>TYMED_HGLOBAL</c> (no matchea, Excel pega texto plano); y <c>SetClipboardData</c> crudo
-    /// (portapapeles "global" de Win32) deja el formato invisible tanto para Excel como para
-    /// herramientas de inspeccion de portapapeles, que consultan por el lado OLE. Implementando
-    /// <c>IDataObject</c> a mano se controla exactamente que TYMED se ofrece (HGLOBAL) para cada
-    /// formato, publicado por el canal OLE que Excel y esas herramientas sí consultan.
+    /// 最小的 COM <c>IDataObject</c>，通过 <c>OleSetClipboard</c> 发布。这是该命令写剪贴板的第三次尝试
+    /// （见 docs/PLAN.md M4）：前两次在针对 SSMS 22.6 的实际测试中失败——
+    /// <see cref="System.Windows.Forms.DataObject"/> 通过 <c>TYMED_ISTREAM</c> 公开
+    /// <see cref="System.IO.Stream"/>，而 Excel 要求 <c>TYMED_HGLOBAL</c>（不匹配，Excel 只粘贴纯文本）；
+    /// 而原始的 <c>SetClipboardData</c>（Win32 的"全局"剪贴板）使该格式对 Excel 和剪贴板检查工具都不可见，
+    /// 因为它们通过 OLE 端查询。手动实现 <c>IDataObject</c> 可以精确控制每种格式提供的 TYMED（HGLOBAL），
+    /// 并通过 Excel 和这些工具实际查询的 OLE 通道发布。
     /// </summary>
     internal sealed class ClipboardDataObject : System.Runtime.InteropServices.ComTypes.IDataObject
     {
@@ -58,19 +56,19 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
             var xmlFormatId = RegisterClipboardFormat("XML Spreadsheet");
             if (xmlFormatId == 0)
             {
-                throw new InvalidOperationException("No se pudo registrar el formato de portapapeles \"XML Spreadsheet\" (error " + Marshal.GetLastWin32Error() + ").");
+                throw new InvalidOperationException("无法注册剪贴板格式 \"XML Spreadsheet\"（错误 " + Marshal.GetLastWin32Error() + "）。");
             }
 
             var dataObject = new ClipboardDataObject();
             dataObject._payloads[unchecked((short)xmlFormatId)] = new UTF8Encoding(false).GetBytes(xml);
-            dataObject._payloads[CF_UNICODETEXT] = Encoding.Unicode.GetBytes(fallbackText + "\0"); // CF_UNICODETEXT requiere terminador nulo
+            dataObject._payloads[CF_UNICODETEXT] = Encoding.Unicode.GetBytes(fallbackText + "\0"); // CF_UNICODETEXT 需要 null 终止符
 
             var hr = OleSetClipboard(dataObject);
             if (hr != S_OK)
             {
-                throw new InvalidOperationException("No se pudo publicar el portapapeles (OleSetClipboard, hr=0x" + hr.ToString("X8") + ").");
+                throw new InvalidOperationException("无法发布剪贴板（OleSetClipboard，hr=0x" + hr.ToString("X8") + "）。");
             }
-            OleFlushClipboard(); // sobrevive al cierre de la ventana/SSMS
+            OleFlushClipboard(); // 在窗口/SSMS 关闭后仍可保留
         }
 
         public void GetData(ref FORMATETC format, out STGMEDIUM medium)
@@ -83,7 +81,7 @@ namespace SsmsQuickTools.Features.CopyXmlSpreadsheet
             var handle = GlobalAlloc(GMEM_MOVEABLE, (UIntPtr)bytes.Length);
             if (handle == IntPtr.Zero)
             {
-                throw new OutOfMemoryException("No hay memoria disponible para escribir en el portapapeles.");
+                throw new OutOfMemoryException("没有可用内存写入剪贴板。");
             }
 
             var ptr = GlobalLock(handle);

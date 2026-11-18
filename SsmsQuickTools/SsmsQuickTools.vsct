@@ -16,11 +16,9 @@
         </Strings>
       </Menu>
 
-      <!-- Menu top-level propio en la barra principal, junto a Herramientas: destino canonico de
-           todos los comandos (ver docs/PLAN.md M5). Verificado contra SSMS 22.6 real: el merge
-           funciona, pero SSMS cachea la barra de menus, asi que un cambio de .vsct requiere
-           cerrar y reabrir SSMS por completo (no alcanza con reinstalar el .vsix) para que deje
-           de verse gris/sin desplegar. -->
+      <!-- 主菜单栏中的独立顶级菜单，位于“工具”附近，是所有命令的标准入口（见 docs/PLAN.md M5）。
+           已针对真实 SSMS 22.6 验证：菜单合并有效，但 SSMS 会缓存菜单栏；修改 .vsct 后必须
+           完全关闭并重新打开 SSMS，仅重新安装 .vsix 不够，否则菜单可能仍显示为灰色或无法展开。 -->
       <Menu guid="guidQuickToolsCmdSet" id="QuickToolsMenu" priority="0x0700" type="Menu">
         <Parent guid="guidSHLMainMenu" id="IDG_VS_MM_TOOLSADDINS" />
         <Strings>
@@ -29,21 +27,20 @@
         </Strings>
       </Menu>
 
-      <!-- Submenus dentro de Quick Tools que agrupan comandos por sobre que actuan: Query
-           (editor de queries) y Results Grid (grid de resultados). -->
+      <!-- Quick Tools 中的子菜单，按命令作用对象分组：查询（查询编辑器）和结果网格。 -->
       <Menu guid="guidQuickToolsCmdSet" id="QueryMenu" priority="0x0100" type="Menu">
         <Parent guid="guidQuickToolsCmdSet" id="QuickToolsMenuGroup" />
         <Strings>
-          <ButtonText>Query</ButtonText>
-          <CommandName>Query</CommandName>
+          <ButtonText>查询</ButtonText>
+          <CommandName>查询</CommandName>
         </Strings>
       </Menu>
 
       <Menu guid="guidQuickToolsCmdSet" id="ResultsGridMenu" priority="0x0200" type="Menu">
         <Parent guid="guidQuickToolsCmdSet" id="QuickToolsMenuGroup" />
         <Strings>
-          <ButtonText>Results Grid</ButtonText>
-          <CommandName>ResultsGrid</CommandName>
+          <ButtonText>结果网格</ButtonText>
+          <CommandName>结果网格</CommandName>
         </Strings>
       </Menu>
     </Menus>
@@ -53,7 +50,7 @@
         <Parent guid="guidQuickToolsCmdSet" id="QuickConnectToolbar" />
       </Group>
 
-      <!-- Grupo dentro del menu Quick Tools: contiene los submenus Query y Results Grid. -->
+      <!-- Quick Tools 菜单中的组：包含“查询”和“结果网格”两个子菜单。 -->
       <Group guid="guidQuickToolsCmdSet" id="QuickToolsMenuGroup" priority="0x0000">
         <Parent guid="guidQuickToolsCmdSet" id="QuickToolsMenu" />
       </Group>
@@ -66,7 +63,13 @@
         <Parent guid="guidQuickToolsCmdSet" id="ResultsGridMenu" />
       </Group>
 
-      <!-- Grupo propio para About, separado de los submenus Query/Results Grid por un divisor. -->
+      <!-- “管理 Quick Connections”专用组。不与 QuickToolsMenuGroup（查询/结果网格子菜单）共用：
+           SSMS 可能保留旧版本中的该组，并在 Menus.ctmenu 已更新时仍遗漏新按钮。 -->
+      <Group guid="guidQuickToolsCmdSet" id="ConnectionsMenuGroup" priority="0x0800">
+        <Parent guid="guidQuickToolsCmdSet" id="QuickToolsMenu" />
+      </Group>
+
+      <!-- “关于”专用组，通过分隔线与“查询/结果网格”子菜单分开。 -->
       <Group guid="guidQuickToolsCmdSet" id="AboutMenuGroup" priority="0x0900">
         <Parent guid="guidQuickToolsCmdSet" id="QuickToolsMenu" />
       </Group>
@@ -79,24 +82,23 @@
         <Icon guid="ImageCatalogGuid" id="Copy" />
         <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
-          <ButtonText>Copy Selection as Script SELECT</ButtonText>
-          <MenuText>Copy Selection as Script SELECT</MenuText>
-          <ToolTipText>Generates a SELECT script from the result grid data and copies it to the clipboard</ToolTipText>
+          <ButtonText>将所选内容复制为 SELECT 脚本</ButtonText>
+          <MenuText>将所选内容复制为 SELECT 脚本</MenuText>
+          <ToolTipText>根据结果网格数据生成 SELECT 脚本并复制到剪贴板</ToolTipText>
         </Strings>
       </Button>
 
-      <!-- Generar CREATE / Generar ALTER: se intento primero como menu contextual del editor de
-           codigo, pero el editor de query de SSMS arma su popup a mano y no fusiona grupos de
-           terceros pese a aparecer como "customizable" en Personalizar (confirmado empiricamente
-           contra SSMS 22.6). Quedan en Quick Tools + atajo, igual que ScriptData (ver docs/PLAN.md M3). -->
+      <!-- 生成 CREATE / ALTER：最初尝试放在代码编辑器上下文菜单中，但 SSMS 查询编辑器自行构造
+           弹出菜单，即使第三方组在“自定义”中显示为可定制，也不会合并（已针对 SSMS 22.6 实测确认）。
+           因此与 ScriptData 一样保留在 Quick Tools 菜单中，并提供快捷键（见 docs/PLAN.md M3）。 -->
       <Button guid="guidEditorContextCmdSet" id="cmdidGenerateCreateCommand" priority="0x0100" type="Button">
         <Parent guid="guidQuickToolsCmdSet" id="QueryMenuGroup" />
         <Icon guid="ImageCatalogGuid" id="Add" />
         <CommandFlag>IconIsMoniker</CommandFlag>
         <CommandFlag>DynamicVisibility</CommandFlag>
         <Strings>
-          <ButtonText>Script Object as CREATE</ButtonText>
-          <MenuText>Script Object as CREATE</MenuText>
+          <ButtonText>将对象脚本生成为 CREATE</ButtonText>
+          <MenuText>将对象脚本生成为 CREATE</MenuText>
         </Strings>
       </Button>
 
@@ -106,8 +108,8 @@
         <CommandFlag>IconIsMoniker</CommandFlag>
         <CommandFlag>DynamicVisibility</CommandFlag>
         <Strings>
-          <ButtonText>Script Object as ALTER</ButtonText>
-          <MenuText>Script Object as ALTER</MenuText>
+          <ButtonText>将对象脚本生成为 ALTER</ButtonText>
+          <MenuText>将对象脚本生成为 ALTER</MenuText>
         </Strings>
       </Button>
 
@@ -119,48 +121,43 @@
         </Strings>
       </Button>
 
-      <!-- Copiar seleccion del grid como XML Spreadsheet (Milestone 4, docs/PLAN.md). Se
-           intento tambien fusionar en el menu contextual del grid de resultados
-           (IDM_SQLWB_SQLRESGRID_CONTEXT, GUID_SQLEditorCommandSet); descartado tras
-           verificacion empirica (2026-09-10) contra SSMS 22.6, mismo resultado que M3 con el
-           editor: SSMS no fusiona grupos de terceros en ese menu tampoco. Queda en Quick Tools +
-           atajo, igual que ScriptData y Generar CREATE/ALTER. -->
+      <!-- 将结果网格所选内容复制为 XML Spreadsheet（里程碑 4，docs/PLAN.md）。也曾尝试合并到
+           结果网格上下文菜单（IDM_SQLWB_SQLRESGRID_CONTEXT、GUID_SQLEditorCommandSet），
+           但 2026-09-10 针对 SSMS 22.6 实测后放弃：与 M3 的编辑器情况相同，SSMS 也不会在该菜单中
+           合并第三方组。因此与 ScriptData、生成 CREATE/ALTER 一样保留在 Quick Tools 菜单并提供快捷键。 -->
       <Button guid="guidQuickToolsCmdSet" id="cmdidCopyXmlSpreadsheetCommand" priority="0x0100" type="Button">
         <Parent guid="guidQuickToolsCmdSet" id="ResultsGridMenuGroup" />
         <Icon guid="ImageCatalogGuid" id="Copy" />
         <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
-          <ButtonText>Copy Selection as SpreadSheet (Excel)</ButtonText>
-          <MenuText>Copy Selection as SpreadSheet (Excel)</MenuText>
-          <ToolTipText>Copies the result grid selection to the clipboard as an Excel-compatible XML Spreadsheet fragment, preserving type and precision</ToolTipText>
+          <ButtonText>将所选内容复制为电子表格 (Excel)</ButtonText>
+          <MenuText>将所选内容复制为电子表格 (Excel)</MenuText>
+          <ToolTipText>将结果网格中所选内容以 Excel 兼容的 XML Spreadsheet 片段形式复制到剪贴板，保留类型与精度</ToolTipText>
         </Strings>
       </Button>
 
-      <!-- Auto Replacement (Milestone 6, docs/PLAN.md): expande el token pegado al cursor segun
-           autoreplacement.xml. Se entrega tambien como filtro de comandos sobre Enter en el
-           editor; este comando de menu+atajo es el plan C que garantiza que la funcion siga
-           siendo usable si ese enganche deja de funcionar en una version futura de SSMS. -->
+      <!-- Auto Replacement（里程碑 6，docs/PLAN.md）：根据 autoreplacement.xml 展开光标前的 token。
+           同时作为编辑器中 Enter 键的命令筛选器提供；此菜单+快捷键命令是备用方案 C，
+           确保未来 SSMS 版本中该输入钩子失效时功能仍可使用。 -->
       <Button guid="guidQuickToolsCmdSet" id="cmdidExpandTokenCommand" priority="0x0120" type="Button">
         <Parent guid="guidQuickToolsCmdSet" id="QueryMenuGroup" />
         <Icon guid="ImageCatalogGuid" id="Snippet" />
         <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
-          <ButtonText>Autoreplacement</ButtonText>
-          <MenuText>Autoreplacement</MenuText>
-          <ToolTipText>Expands the token glued to the cursor according to autoreplacement.xml</ToolTipText>
+          <ButtonText>自动替换</ButtonText>
+          <MenuText>自动替换</MenuText>
+          <ToolTipText>根据 autoreplacement.xml 展开光标前的 token</ToolTipText>
         </Strings>
       </Button>
-      <!-- Administrador de Quick Connections (spec 03): alta/edicion/baja de conexiones y prueba
-           de conexion, sin editar connections.json a mano. Vive directo en Quick Tools (no en los
-           submenus Query/Results Grid, que agrupan cosas que actuan sobre la ventana activa). -->
-      <Button guid="guidQuickToolsCmdSet" id="cmdidManageConnectionsCommand" priority="0x0800" type="Button">
-        <Parent guid="guidQuickToolsCmdSet" id="QuickToolsMenuGroup" />
-        <Icon guid="ImageCatalogGuid" id="Settings" />
-        <CommandFlag>IconIsMoniker</CommandFlag>
+      <!-- Quick Connections 管理器（spec 03）：无需手动编辑 connections.json 即可新增、编辑、
+           删除连接和测试连接。它直接位于 Quick Tools 的独立组中（与“关于”相同），
+           不放在“查询/结果网格”子菜单组内。 -->
+      <Button guid="guidQuickToolsCmdSet" id="cmdidManageConnectionsCommand" priority="0x0000" type="Button">
+        <Parent guid="guidQuickToolsCmdSet" id="ConnectionsMenuGroup" />
         <Strings>
-          <ButtonText>Manage Quick Connections...</ButtonText>
-          <MenuText>Manage Quick Connections...</MenuText>
-          <ToolTipText>Agrega, edita, prueba o elimina las conexiones del combo Quick Connections</ToolTipText>
+          <ButtonText>管理 Quick Connections...</ButtonText>
+          <MenuText>管理 Quick Connections...</MenuText>
+          <ToolTipText>添加、编辑、测试或删除 Quick Connections 下拉框中的连接</ToolTipText>
         </Strings>
       </Button>
 
@@ -170,9 +167,9 @@
         <Icon guid="ImageCatalogGuid" id="StatusInformation" />
         <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
-          <ButtonText>About</ButtonText>
-          <MenuText>About</MenuText>
-          <ToolTipText>Muestra la version y fecha de build de SsmsQuickTools</ToolTipText>
+          <ButtonText>关于</ButtonText>
+          <MenuText>关于</MenuText>
+          <ToolTipText>显示 SsmsQuickTools 的版本和构建日期</ToolTipText>
         </Strings>
       </Button>
 
@@ -184,9 +181,9 @@
         <CommandFlag>IconIsMoniker</CommandFlag>
         <CommandFlag>DynamicVisibility</CommandFlag>
         <Strings>
-          <ButtonText>Locate in Object Explorer</ButtonText>
-          <MenuText>Locate in Object Explorer</MenuText>
-          <ToolTipText>Locates and selects the object under the cursor in the Object Explorer tree</ToolTipText>
+          <ButtonText>在 Object Explorer 中定位</ButtonText>
+          <MenuText>在 Object Explorer 中定位</MenuText>
+          <ToolTipText>在 Object Explorer 树中定位并选中光标下的对象</ToolTipText>
         </Strings>
       </Button>
 
@@ -197,9 +194,9 @@
         <Icon guid="ImageCatalogGuid" id="Copy" />
         <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
-          <ButtonText>Copy Selection as Comma List</ButtonText>
-          <MenuText>Copy Selection as Comma List</MenuText>
-          <ToolTipText>Copies the selected result grid cells to the clipboard as a comma-separated list, one line per column</ToolTipText>
+          <ButtonText>将所选内容复制为逗号分隔列表</ButtonText>
+          <MenuText>将所选内容复制为逗号分隔列表</MenuText>
+          <ToolTipText>将结果网格中选定的单元格以逗号分隔列表形式复制到剪贴板，每列一行</ToolTipText>
         </Strings>
       </Button>
     </Buttons>
@@ -212,16 +209,15 @@
         <CommandFlag>CommandWellOnly</CommandFlag>
         <Strings>
           <ButtonText>Quick Connections</ButtonText>
-          <ToolTipText>Conexion rapida definida en connections.json; al elegir una, reconecta la ventana de query activa</ToolTipText>
+          <ToolTipText>connections.json 中定义的快速连接；选择后会重新连接当前查询窗口</ToolTipText>
         </Strings>
       </Combo>
     </Combos>
 
   </Commands>
 
-  <!-- Acordes Ctrl+K, Ctrl+<n> en lugar de teclas unicas Ctrl+Shift+<letra>: ese espacio de una
-       sola tecla esta tomado por comandos de VS/SSMS y es el que suelen tomar otras extensiones
-       de terceros; el prefijo Ctrl+K con digitos esta prácticamente libre. -->
+  <!-- 使用 Ctrl+K、Ctrl+<n> 组合键，而不是单键 Ctrl+Shift+<字母>：后者已被 VS/SSMS 命令占用，
+       也常被第三方扩展使用；Ctrl+K 加数字的前缀组合基本空闲。 -->
   <KeyBindings>
     <KeyBinding guid="guidQuickToolsCmdSet" id="cmdidScriptDataCommand" editor="guidVSStd97" key1="K" mod1="Control" key2="1" mod2="Control" />
     <KeyBinding guid="guidEditorContextCmdSet" id="cmdidGenerateCreateCommand" editor="guidVSStd97" key1="K" mod1="Control" key2="2" mod2="Control" />
@@ -230,6 +226,7 @@
     <KeyBinding guid="guidQuickToolsCmdSet" id="cmdidExpandTokenCommand" editor="guidVSStd97" key1="K" mod1="Control" key2="5" mod2="Control" />
     <KeyBinding guid="guidQuickToolsCmdSet" id="cmdidLocateObjectCommand" editor="guidVSStd97" key1="K" mod1="Control" key2="6" mod2="Control" />
     <KeyBinding guid="guidQuickToolsCmdSet" id="cmdidCopyCommaListCommand" editor="guidVSStd97" key1="K" mod1="Control" key2="7" mod2="Control" />
+    <KeyBinding guid="guidQuickToolsCmdSet" id="cmdidManageConnectionsCommand" editor="guidVSStd97" key1="K" mod1="Control" key2="8" mod2="Control" />
   </KeyBindings>
 
   <Symbols>
@@ -241,6 +238,7 @@
       <IDSymbol name="QuickToolsMenu" value="0x1100" />
       <IDSymbol name="QuickToolsMenuGroup" value="0x1101" />
       <IDSymbol name="AboutMenuGroup" value="0x1102" />
+      <IDSymbol name="ConnectionsMenuGroup" value="0x1103" />
       <IDSymbol name="QueryMenu" value="0x1110" />
       <IDSymbol name="QueryMenuGroup" value="0x1111" />
       <IDSymbol name="ResultsGridMenu" value="0x1120" />

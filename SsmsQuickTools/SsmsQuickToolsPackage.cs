@@ -18,8 +18,8 @@ using Task = System.Threading.Tasks.Task;
 namespace SsmsQuickTools
 {
     /// <summary>
-    /// Paquete principal. SSMS nunca tiene una solucion abierta, asi que la carga se dispara
-    /// por el contexto NoSolution (equivalente a "siempre", en SSMS) en lugar de un comando.
+    /// 主包。SSMS 从未打开解决方案，因此加载由 NoSolution 上下文触发
+    /// （在 SSMS 中相当于"始终"），而非由某个命令触发。
     /// </summary>
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(PackageGuids.PackageString)]
@@ -34,8 +34,8 @@ namespace SsmsQuickTools
             var commandService = await GetServiceAsync(typeof(IMenuCommandService)) as OleMenuCommandService;
             if (commandService == null)
             {
-                // Sin servicio de comandos no hay nada para inicializar; se registra igual
-                // para no tirar abajo la carga del paquete completo.
+                // 没有命令服务时无事可初始化；仍照常注册，
+                // 以免导致整个包的加载失败。
                 return;
             }
 

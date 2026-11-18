@@ -3,9 +3,8 @@ using System.Text.RegularExpressions;
 namespace SsmsQuickTools.Features.ScriptObject
 {
     /// <summary>
-    /// Reemplaza el primer CREATE por ALTER en la definicion de un objeto programable
-    /// (procedimiento, funcion, trigger, vista), respetando comentarios previos al CREATE.
-    /// Logica pura, sin dependencias de SSMS/SMO.
+    /// 将可编程对象（存储过程、函数、触发器、视图）定义中的第一个 CREATE 替换为 ALTER，
+    /// 保留 CREATE 之前的注释。纯逻辑，不依赖 SSMS/SMO。
     /// </summary>
     public static class CreateAlterRewriter
     {

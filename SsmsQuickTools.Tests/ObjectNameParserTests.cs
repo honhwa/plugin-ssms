@@ -63,8 +63,8 @@ namespace SsmsQuickTools.Tests
         [Fact]
         public void QuotedSchemaQualifiedName_EscapaCorchetes()
         {
-            // "Raro]]Nombre" entre corchetes representa el nombre real "Raro]Nombre"
-            // (corchete literal escapado como "]]"); al recomponer, se vuelve a doblar igual.
+            // 方括号内的 "Raro]]Nombre" 表示实际名称 "Raro]Nombre"
+            // （字面方括号转义为 "]]"）；重新构造时会同样再次加倍。
             var result = ObjectNameParser.Parse("dbo.[Raro]]Nombre]");
             Assert.Equal("Raro]Nombre", result.Name);
             Assert.Equal("[dbo].[Raro]]Nombre]", result.QuotedSchemaQualifiedName);

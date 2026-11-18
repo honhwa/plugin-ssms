@@ -309,7 +309,7 @@ namespace SsmsQuickTools.Tests
         [Fact]
         public void Unprotect_SinPrefijo_DevuelveElValorTalCual()
         {
-            // Permite escribir el password a mano en connections.json; al guardar desde la UI se cifra.
+            // 允许在 connections.json 中手动写入密码；通过 UI 保存时会被加密。
             Assert.Equal("a-mano", SecretProtector.Unprotect("a-mano"));
         }
 
@@ -322,7 +322,7 @@ namespace SsmsQuickTools.Tests
         [Fact]
         public void Unprotect_BlobDeOtraCuenta_DevuelveNull()
         {
-            // Bytes arbitrarios: DPAPI falla con CryptographicException y no debe propagarse.
+            // 任意字节：DPAPI 会抛出 CryptographicException，且该异常不应向外传播。
             var basura = Convert.ToBase64String(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
             Assert.Null(SecretProtector.Unprotect(SecretProtector.Prefix + basura));
         }

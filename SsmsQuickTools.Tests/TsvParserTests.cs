@@ -31,8 +31,8 @@ namespace SsmsQuickTools.Tests
         [Fact]
         public void Parse_FilaConMenosColumnasQueElEncabezado_NoRellenaAqui()
         {
-            // TsvParser no rellena; deja la fila corta tal cual, el consumidor
-            // (ValuesScriptBuilder.AppendValuesBlock) es quien trata el faltante como NULL.
+            // TsvParser 不会补位；它保留较短的行原样，由消费方
+            // (ValuesScriptBuilder.AppendValuesBlock) 将缺失值视为 NULL。
             var data = Parser("Id\tNombre\tFecha\r\n1\tAna\r\n");
 
             Assert.Equal(new[] { "1", "Ana" }, data.Rows[0]);
@@ -41,9 +41,8 @@ namespace SsmsQuickTools.Tests
         [Fact]
         public void Parse_CeldaConSaltoDeLineaEmbebido_PartaLaFilaEnDos()
         {
-            // Defecto conocido: TsvParser corta por lineas antes de tokenizar columnas, asi
-            // que un salto de linea dentro de una celda (nvarchar multilinea del grid) parte
-            // la fila. Este test documenta el comportamiento actual, no lo aprueba.
+            // 已知缺陷：TsvParser 先按行切分，再按列分词，因此单元格内的换行
+            // （网格中的多行 nvarchar）会将一行拆开。此测试记录当前行为，而非认可它。
             var data = Parser("Id\tComentario\r\n1\tLinea1\nLinea2\r\n");
 
             Assert.Equal(2, data.Rows.Count);
@@ -54,7 +53,7 @@ namespace SsmsQuickTools.Tests
         [Fact]
         public void Parse_CeldaConTabEmbebido_CorreLasColumnasSiguientes()
         {
-            // Defecto conocido: un TAB dentro de una celda desalinea las columnas restantes.
+            // 已知缺陷：单元格内的 TAB 会使其后的各列错位。
             var data = Parser("Id\tComentario\tExtra\r\n1\tA\tB\tC\r\n");
 
             Assert.Equal(new[] { "1", "A", "B", "C" }, data.Rows[0]);

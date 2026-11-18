@@ -6,11 +6,9 @@ using SsmsQuickTools.Features.ScriptData;
 namespace SsmsQuickTools.Features.CommaList
 {
     /// <summary>
-    /// Arma, por cada columna del resultado, una linea con sus valores separados por coma
-    /// (<c>a, b, c</c>), lista para pegar en un <c>IN (...)</c>. Logica pura, sin dependencias
-    /// de SSMS: reusa la inferencia de tipos y el formateo de literales de
-    /// <see cref="ValuesScriptBuilder"/>. Omite NULL y quita duplicados conservando el orden
-    /// de primera aparicion.
+    /// 为结果的每一列生成一行，其各值以逗号分隔（<c>a, b, c</c>），可直接粘贴到 <c>IN (...)</c> 中。
+    /// 纯逻辑，不依赖 SSMS：复用 <see cref="ValuesScriptBuilder"/> 的类型推断和字面量格式化。
+    /// 忽略 NULL 并去重，保留首次出现的顺序。
     /// </summary>
     public static class CommaListBuilder
     {
@@ -18,11 +16,11 @@ namespace SsmsQuickTools.Features.CommaList
         {
             if (columns == null || columns.Count == 0)
             {
-                throw new ArgumentException("Se necesita al menos una columna.", nameof(columns));
+                throw new ArgumentException("至少需要提供一列。", nameof(columns));
             }
             if (rows == null)
             {
-                throw new ArgumentException("Filas nulas.", nameof(rows));
+                throw new ArgumentException("行数据为 null。", nameof(rows));
             }
 
             var types = ValuesScriptBuilder.InferColumnTypes(columns.Count, rows);

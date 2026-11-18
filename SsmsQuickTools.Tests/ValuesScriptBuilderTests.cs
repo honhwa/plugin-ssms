@@ -20,7 +20,7 @@ namespace SsmsQuickTools.Tests
 
             Assert.DoesNotContain("CAST(", sql);
             Assert.Contains("(1, N'Ana', '2026-01-15')", sql);
-            Assert.Contains("N'Lu''is'", sql); // escapado de comilla simple
+            Assert.Contains("N'Lu''is'", sql); // 单引号转义
             Assert.Contains("INSERT INTO XXXXXXXX", sql);
             Assert.Contains(") v ([Id], [Nombre], [Fecha]);", sql);
         }
@@ -111,23 +111,22 @@ namespace SsmsQuickTools.Tests
         [Fact]
         public void Build_DecimalConSeparadorDeMiles_GeneraLiteralInvalido()
         {
-            // Defecto conocido: decimal.TryParse con NumberStyles.Number acepta "1,234.56",
-            // pero FormatLiteral emite el texto crudo (sin quitar la coma), que no es SQL valido.
+            // 已知缺陷：decimal.TryParse 使用 NumberStyles.Number 时会接受 "1,234.56"，
+            // 但 FormatLiteral 输出原始文本（未去除逗号），这不是有效的 SQL。
             var columns = new List<string> { "Monto" };
             var rows = new List<string[]> { new[] { "1,234.56" } };
 
             var sql = ValuesScriptBuilder.Build(columns, rows);
 
-            Assert.Contains("(1,234.56)", sql); // literal invalido: SQL Server lo leeria como 2 columnas
+            Assert.Contains("(1,234.56)", sql); // 无效字面量：SQL Server 会将其读作 2 列
         }
 
         [Fact]
         public void Build_CeldaVaciaJuntoAValoresNumericos_DegradaLaColumnaANvarchar()
         {
-            // "" no matchea IsNullText (solo null o el texto "NULL") ni ningun TryParse
-            // numerico, asi que InferCellType la clasifica NVarChar; al ser el tipo mas
-            // especifico de la columna, hasta la fila "5" pasa a citarse como N'5'. No es
-            // invalido, pero rompe la expectativa de que quede como entero.
+            // "" 不匹配 IsNullText（仅匹配 null 或文本 "NULL"），也不匹配任何数值 TryParse，
+            // 因此 InferCellType 将其归类为 NVarChar；作为该列特异性最高的类型，
+            // 连 "5" 这一行也被加引号变成 N'5'。这并非无效，但打破了其保持为整数的预期。
             var columns = new List<string> { "Id", "Cantidad" };
             var rows = new List<string[]>
             {
@@ -144,8 +143,8 @@ namespace SsmsQuickTools.Tests
         [Fact]
         public void Build_TextoLiteralNull_SeConfundeConNullReal()
         {
-            // Ambiguedad inherente al TSV del grid: no hay forma de distinguir un nvarchar
-            // cuyo VALOR es la cadena "NULL" de una celda realmente NULL.
+            // 网格 TSV 固有的歧义：无法区分值为字符串 "NULL" 的 nvarchar
+            // 与真正为 NULL 的单元格。
             var columns = new List<string> { "Comentario" };
             var rows = new List<string[]> { new[] { "NULL" } };
 
@@ -184,8 +183,8 @@ namespace SsmsQuickTools.Tests
         [Fact]
         public void Build_Varbinary_SeTrataComoTextoNvarchar()
         {
-            // Defecto conocido / limitacion aceptada: el grid solo expone texto, asi que un
-            // varbinary renderizado como "0x41424344" termina como N'0x...', no como binario.
+            // 已知缺陷/已接受的局限：网格仅公开文本，因此渲染为 "0x41424344" 的 varbinary
+            // 最终会变成 N'0x...'，而不是二进制值。
             var columns = new List<string> { "Datos" };
             var rows = new List<string[]> { new[] { "0x41424344" } };
 
@@ -202,7 +201,7 @@ namespace SsmsQuickTools.Tests
 
             var sql = ValuesScriptBuilder.Build(columns, rows);
 
-            // No hay des-duplicacion: la CTE resultante repite [Id], invalida para SQL Server.
+            // 不进行去重：生成的 CTE 会重复 [Id]，对 SQL Server 而言无效。
             Assert.Contains("[Id], [Id], [Nombre Completo], [(No column name)]", sql);
         }
 

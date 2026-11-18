@@ -4,15 +4,15 @@ using System.Collections.Generic;
 namespace SsmsQuickTools.Ssms
 {
     /// <summary>
-    /// Parsea texto separado por tabs como el que produce el grid de resultados de SSMS,
-    /// tanto via <see cref="Grid.IGridControl.GetDataObject"/> como via Ctrl+C manual.
-    /// Se usa desde <see cref="GridReader"/> y <see cref="ClipboardTsvReader"/>.
+    /// 解析以制表符分隔的文本，例如 SSMS 结果网格生成的文本
+    /// （通过 <see cref="Grid.IGridControl.GetDataObject"/> 或手动 Ctrl+C 获得）。
+    /// 由 <see cref="GridReader"/> 和 <see cref="ClipboardTsvReader"/> 使用。
     /// </summary>
     public static class TsvParser
     {
         /// <summary>
-        /// Parsea TSV con la primera fila como encabezados. Acepta separadores de linea
-        /// \r\n, \r o \n. Filas vacias al final se ignoran.
+        /// 解析 TSV，将第一行作为表头。接受 \r\n、\r 或 \n 作为行分隔符。
+        /// 忽略末尾的空行。
         /// </summary>
         public static ResultSetData Parse(string tsv)
         {
@@ -28,12 +28,12 @@ namespace SsmsQuickTools.Ssms
             {
                 if (nonEmptyLines.Count == 0 && line.Length == 0)
                 {
-                    continue; // ignora lineas en blanco iniciales
+                    continue; // 忽略开头的空行
                 }
                 nonEmptyLines.Add(line);
             }
 
-            // recorta lineas vacias al final (SSMS suele dejar un \r\n de cierre)
+            // 裁掉末尾的空行（SSMS 通常会留下一个结尾的 \r\n）
             while (nonEmptyLines.Count > 0 && nonEmptyLines[nonEmptyLines.Count - 1].Length == 0)
             {
                 nonEmptyLines.RemoveAt(nonEmptyLines.Count - 1);

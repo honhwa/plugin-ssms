@@ -15,30 +15,30 @@ using Microsoft.VisualStudio.TextManager.Interop;
 namespace SsmsQuickTools.Ssms
 {
     /// <summary>
-    /// Resultado de <see cref="SsmsHost.TryReconnectActiveWindow"/>.
+    /// <see cref="SsmsHost.TryReconnectActiveWindow"/> 的结果。
     /// </summary>
     public enum ReconnectOutcome
     {
-        /// <summary>Mismo servidor: solo se cambio la base de datos de la ventana activa.</summary>
+        /// <summary>同一服务器：仅切换了活动窗口的数据库。</summary>
         DatabaseChanged,
 
-        /// <summary>Servidor distinto (o ventana sin conectar): la ventana activa quedo reconectada.</summary>
+        /// <summary>不同服务器（或未连接的窗口）：活动窗口已重新连接。</summary>
         Reconnected,
 
-        /// <summary>No hay una ventana de query activa; el llamador debe abrir una nueva.</summary>
+        /// <summary>没有活动的查询窗口；调用方应打开一个新窗口。</summary>
         NoQueryWindow,
 
-        /// <summary>Hay una consulta en ejecucion o una transaccion abierta; no se toco la conexion.</summary>
+        /// <summary>有查询正在执行或存在打开的事务；未改动连接。</summary>
         Blocked,
 
-        /// <summary>Fallo al reconectar (motivo en el parametro de salida).</summary>
+        /// <summary>重新连接失败（原因见输出参数）。</summary>
         Failed,
     }
 
     /// <summary>
-    /// Punto unico de acceso a las APIs internas de SSMS (SQLEditors.dll / SqlWorkbench.Interfaces.dll).
-    /// Todas las llamadas aqui usan tipos verificados contra SSMS 22.6.11806.211; SSMS no da soporte
-    /// oficial a esta superficie y puede cambiar entre versiones (ver docs/PLAN.md).
+    /// 访问 SSMS 内部 API（SQLEditors.dll / SqlWorkbench.Interfaces.dll）的统一入口。
+    /// 此处所有调用使用的类型都已针对 SSMS 22.6.11806.211 验证；SSMS 官方不支持这一接口层，
+    /// 且它在不同版本间可能发生变化（见 docs/PLAN.md）。
     /// </summary>
     public static class SsmsHost
     {
@@ -46,8 +46,7 @@ namespace SsmsQuickTools.Ssms
 
 
         /// <summary>
-        /// Informacion de conexion de la ventana de query activa, o null si no hay ninguna
-        /// ventana activa o no esta conectada.
+        /// 活动查询窗口的连接信息；若没有活动窗口或其未连接则返回 null。
         /// </summary>
         public static UIConnectionInfo GetActiveConnectionInfo()
         {
@@ -63,22 +62,20 @@ namespace SsmsQuickTools.Ssms
         }
 
         /// <summary>
-        /// Reconecta in-place la ventana de query activa a <paramref name="target"/>/<paramref name="database"/>
-        /// (Quick Connect, Milestone 1). Si la ventana activa esta conectada al mismo servidor, solo
-        /// cambia la base (propiedad publica <c>CurrentDB</c> de <c>SqlScriptEditorControl</c>, la
-        /// misma via que usa el combo de bases nativo de SSMS). Si es otro servidor, desconecta y
-        /// reconecta la ventana (<c>Disconnect()</c> + <c>ISqlScriptWindowWithConnection.SetConnection</c>).
-        /// No reemplaza ninguna ventana existente por una nueva: eso queda a cargo del llamador cuando
-        /// el resultado es <see cref="ReconnectOutcome.NoQueryWindow"/>.
+        /// 就地将活动查询窗口重新连接到 <paramref name="target"/>/<paramref name="database"/>
+        /// （快速连接，里程碑 1）。若活动窗口已连接到同一服务器，则仅切换数据库
+        /// （使用 <c>SqlScriptEditorControl</c> 的公共属性 <c>CurrentDB</c>，与 SSMS 原生数据库下拉框
+        /// 使用相同的途径）。若是不同服务器，则断开并重新连接窗口
+        /// （<c>Disconnect()</c> + <c>ISqlScriptWindowWithConnection.SetConnection</c>）。
+        /// 不会用新窗口替换任何现有窗口：当结果为 <see cref="ReconnectOutcome.NoQueryWindow"/> 时，
+        /// 由调用方负责打开新窗口。
         /// </summary>
-        /// <param name="target">Conexion destino (servidor + autenticacion).</param>
-        /// <param name="database">Base de datos destino.</param>
+        /// <param name="target">目标连接（服务器 + 身份验证）。</param>
+        /// <param name="database">目标数据库。</param>
         /// <param name="openConnection">
-        /// Abre una conexion ADO.NET nueva ya conectada a <paramref name="database"/>. Solo se invoca
-        /// cuando hace falta reconectar por completo (servidor distinto o ventana sin conectar); el
-        /// caso "misma base, mismo servidor" no abre ninguna conexion. La conexion que devuelva queda
-        /// en poder de este metodo: si la reconexion tiene exito la adopta la ventana de SSMS, y si
-        /// falla se descarta (Dispose) antes de retornar.
+        /// 打开一条已连接到 <paramref name="database"/> 的新 ADO.NET 连接。仅在需要完全重连时调用
+        /// （不同服务器或未连接的窗口）；"同一数据库、同一服务器"的情形不会打开任何连接。
+        /// 返回的连接由本方法接管：重连成功则由 SSMS 窗口采纳，失败则在返回前被释放 (Dispose)。
         /// </param>
         public static ReconnectOutcome TryReconnectActiveWindow(UIConnectionInfo target, string database, Func<IDbConnection> openConnection, out string reason)
         {
@@ -93,11 +90,11 @@ namespace SsmsQuickTools.Ssms
 
             var windowType = docView.GetType();
 
-            // Guarda: consulta en ejecucion. IsExecuting es "family" (protected) en la clase base
-            // ScriptAndResultsEditorControl; SqlScriptEditorControl no la sobreescribe.
+            // 保护检查：查询正在执行。IsExecuting 在基类 ScriptAndResultsEditorControl 中是
+            // "family"（protected）成员；SqlScriptEditorControl 未重写它。
             if (TryGetInheritedPropertyValue(docView, windowType, "IsExecuting", out bool isExecuting) && isExecuting)
             {
-                reason = "Hay una consulta en ejecucion en la ventana activa.";
+                reason = "活动窗口中正在执行查询。";
                 return ReconnectOutcome.Blocked;
             }
 
@@ -105,23 +102,22 @@ namespace SsmsQuickTools.Ssms
             var isConnected = connectionState?.IsConnected ?? false;
             var activeInfo = connectionState?.Connection;
 
-            // Guarda: transaccion abierta. Se consulta @@TRANCOUNT directamente sobre la conexion
-            // activa (campo "m_connection", declarado en ScriptAndResultsEditorControl) en lugar de
-            // usar los metodos de transaccion de SSMS, que abren dialogos de commit/rollback.
+            // 保护检查：存在打开的事务。直接在活动连接上查询 @@TRANCOUNT
+            // （字段 "m_connection"，声明于 ScriptAndResultsEditorControl），
+            // 而不使用 SSMS 的事务方法，因为那些方法会弹出提交/回滚对话框。
             if (isConnected && TryGetInheritedFieldValue(docView, windowType, "m_connection", out IDbConnection activeConnection)
                 && activeConnection != null && activeConnection.State == ConnectionState.Open
                 && HasOpenTransaction(activeConnection))
             {
-                reason = "La ventana activa tiene una transaccion abierta.";
+                reason = "活动窗口中存在未提交的事务。";
                 return ReconnectOutcome.Blocked;
             }
 
             var sameServer = isConnected && activeInfo != null
                 && string.Equals(activeInfo.ServerName, target.ServerName, StringComparison.OrdinalIgnoreCase)
                 && activeInfo.AuthenticationType == target.AuthenticationType
-                // Mismo servidor con otro usuario SQL no es "la misma conexion": cambiar solo
-                // CurrentDB dejaria la ventana con las credenciales anteriores, asi que se trata como
-                // servidor distinto y se reconecta (AuthenticationType 1 = SQL Server).
+                // 同一服务器但使用其他 SQL 用户不算"同一连接"：仅切换 CurrentDB 会让窗口
+                // 保留旧的凭据，因此按不同服务器处理并重新连接（AuthenticationType 1 = SQL Server）。
                 && (target.AuthenticationType != 1
                     || string.Equals(activeInfo.UserName ?? string.Empty, target.UserName ?? string.Empty, StringComparison.OrdinalIgnoreCase));
 
@@ -132,7 +128,7 @@ namespace SsmsQuickTools.Ssms
                     return ReconnectOutcome.DatabaseChanged;
                 }
 
-                reason = "No se pudo cambiar la base de datos: " + setError;
+                reason = "无法更改数据库: " + setError;
                 return ReconnectOutcome.Failed;
             }
 
@@ -143,7 +139,7 @@ namespace SsmsQuickTools.Ssms
             }
             catch (Exception ex)
             {
-                reason = "No se pudo abrir la conexion: " + ex.Message;
+                reason = "无法打开连接: " + ex.Message;
                 return ReconnectOutcome.Failed;
             }
 
@@ -151,25 +147,24 @@ namespace SsmsQuickTools.Ssms
             {
                 if (isConnected && !TryInvokeInheritedMethod(docView, windowType, "Disconnect", Array.Empty<object>(), out var disconnectError))
                 {
-                    reason = "No se pudo desconectar la ventana activa: " + disconnectError;
+                    reason = "无法断开活动窗口的连接: " + disconnectError;
                     dbConnection.Dispose();
                     return ReconnectOutcome.Failed;
                 }
 
-                // A partir de aqui SetConnection es duena de dbConnection (igual que en el codigo
-                // que reemplaza a este metodo); si falla, no quedo adoptada por nadie mas.
+                // 从此处开始，dbConnection 的所有权归 SetConnection（与被本方法替换的代码一致）；
+                // 若调用失败，该连接尚未被其他对象采纳。
                 scriptWindow.SetConnection(target, dbConnection);
             }
             catch (Exception ex)
             {
-                reason = "No se pudo reconectar la ventana activa: " + ex.Message;
+                reason = "无法重新连接活动窗口: " + ex.Message;
                 dbConnection.Dispose();
                 return ReconnectOutcome.Failed;
             }
 
-            // Mejor esfuerzo: refresca barra de estado, combo de base y opciones de ejecucion, igual
-            // que hace SSMS tras conectar desde su propio dialogo. Si el miembro no existe o falla,
-            // la conexion ya quedo puesta; no se revierte nada.
+            // 尽力而为：刷新状态栏、数据库下拉框和执行选项，与 SSMS 通过自身对话框连接后
+            // 所做的一致。若该成员不存在或调用失败，连接已经建立，不会回滚任何内容。
             if (TryGetInheritedFieldValue(docView, windowType, "m_connectionInfoList", out object groupInfo)
                 && TryGetInheritedFieldValue(docView, windowType, "m_connection", out object adoptedConnection))
             {
@@ -192,16 +187,15 @@ namespace SsmsQuickTools.Ssms
             }
             catch
             {
-                // Si no se puede consultar (conexion inestable, etc.) no se bloquea la reconexion
-                // por esto; otras guardas/el intento de reconexion en si detectaran el problema.
+                // 若无法查询（连接不稳定等），不会因此阻止重连；
+                // 其他保护措施/重连尝试本身会发现问题。
                 return false;
             }
         }
 
         /// <summary>
-        /// Busca un tipo (o su cadena de tipos base) hasta encontrar uno que declare el miembro
-        /// buscado. Reflection sobre un miembro no publico solo lo encuentra si se pregunta al tipo
-        /// que lo declara, no a un tipo derivado.
+        /// 查找某个类型（或其基类链），直到找到声明了目标成员的类型。
+        /// 对非公开成员的反射只有向声明该成员的类型查询时才能找到，向派生类型查询则不行。
         /// </summary>
         private static Type FindDeclaringType(Type type, Func<Type, bool> declaresMember)
         {
@@ -230,8 +224,7 @@ namespace SsmsQuickTools.Ssms
             }
             catch
             {
-                // Miembro ausente o cambiado de forma en esta version de SSMS: se trata como "no
-                // disponible" en vez de propagar la excepcion.
+                // 在此 SSMS 版本中成员缺失或形式发生变化：按"不可用"处理，而不传播异常。
             }
 
             value = default;
@@ -266,7 +259,7 @@ namespace SsmsQuickTools.Ssms
                 var property = declaringType?.GetProperty(propertyName, InstanceAny | BindingFlags.DeclaredOnly);
                 if (property == null)
                 {
-                    error = "propiedad '" + propertyName + "' no encontrada.";
+                    error = "属性 '" + propertyName + "' 未找到。";
                     return false;
                 }
 
@@ -294,7 +287,7 @@ namespace SsmsQuickTools.Ssms
                 var method = declaringType?.GetMethod(methodName, InstanceAny | BindingFlags.DeclaredOnly);
                 if (method == null)
                 {
-                    error = "metodo '" + methodName + "' no encontrado.";
+                    error = "方法 '" + methodName + "' 未找到。";
                     return false;
                 }
 
@@ -315,10 +308,9 @@ namespace SsmsQuickTools.Ssms
         }
 
         /// <summary>
-        /// Invoca el overload sin parametros de un metodo heredado, cuando el tipo declara mas de
-        /// un overload con ese nombre (<c>GetMethod(string, BindingFlags)</c> lanza
-        /// <see cref="AmbiguousMatchException"/> en ese caso, a diferencia de
-        /// <see cref="TryInvokeInheritedMethod"/>). Mejor esfuerzo: si falla, no hace nada.
+        /// 当某类型声明了多个同名重载时，调用其中无参数的那个继承方法
+        /// （此时 <c>GetMethod(string, BindingFlags)</c> 会抛出 <see cref="AmbiguousMatchException"/>，
+        /// 与 <see cref="TryInvokeInheritedMethod"/> 不同）。尽力而为：失败则不做任何操作。
         /// </summary>
         private static void InvokeParameterlessInheritedMethod(object instance, Type type, string methodName)
         {
@@ -333,15 +325,14 @@ namespace SsmsQuickTools.Ssms
             }
             catch
             {
-                // Mejor esfuerzo: si no se pudo forzar la expansion, EnsureChildrenLoaded lo
-                // trata igual que "no cargo a tiempo" (la busqueda de arriba simplemente no
-                // encuentra el objeto y cae al flujo de "no encontrado").
+                // 尽力而为：若无法强制展开，EnsureChildrenLoaded 会按"未及时加载"处理
+                // （上面的搜索只是找不到对象，从而进入"未找到"流程）。
             }
         }
 
         /// <summary>
-        /// Abre una nueva ventana de query en blanco, conectada con la misma conexion activa
-        /// (o sin conectar si no hay ninguna), e inserta el texto dado.
+        /// 打开一个新的空白查询窗口，使用与当前相同的活动连接
+        /// （若没有活动连接则不连接），并插入给定的文本。
         /// </summary>
         public static void OpenNewScriptWindow(string text, UIConnectionInfo connectionInfo, System.Data.IDbConnection dbConnection)
         {
@@ -361,13 +352,12 @@ namespace SsmsQuickTools.Ssms
                 return;
             }
 
-            // La ventana recien creada queda como activa; se inserta el texto en ella.
+            // 新建的窗口会成为活动窗口；将文本插入其中。
             InsertTextIntoActiveView(text);
         }
 
         /// <summary>
-        /// Inserta texto en la vista de texto activa (reemplaza la seleccion actual, o inserta
-        /// en la posicion del cursor si no hay seleccion).
+        /// 向活动文本视图插入文本（替换当前选中内容；若无选中内容则在光标位置插入）。
         /// </summary>
         public static void InsertTextIntoActiveView(string text)
         {
@@ -403,7 +393,7 @@ namespace SsmsQuickTools.Ssms
         }
 
         /// <summary>
-        /// Texto seleccionado en el editor activo, o null si no hay editor activo.
+        /// 活动编辑器中选中的文本；若没有活动编辑器则返回 null。
         /// </summary>
         public static string GetActiveSelectedText()
         {
@@ -424,9 +414,8 @@ namespace SsmsQuickTools.Ssms
         }
 
         /// <summary>
-        /// Palabra (nombre de objeto candidato) bajo el cursor en el editor activo, o null si no
-        /// hay editor activo o el caret no esta sobre texto util. Usado como fallback cuando no
-        /// hay seleccion explicita (Milestone 3).
+        /// 活动编辑器中光标下的单词（候选对象名称）；若没有活动编辑器或光标不在有效文本上，
+        /// 则返回 null。在没有显式选中内容时作为回退使用（里程碑 3）。
         /// </summary>
         public static string GetWordUnderCursor()
         {
@@ -462,8 +451,8 @@ namespace SsmsQuickTools.Ssms
         }
 
         /// <summary>
-        /// Extrae el token tipo "nombre de objeto SQL" (letras, digitos, '_', '@', '#', '.', '[', ']')
-        /// que contiene la posicion indicada, expandiendo hacia ambos lados. Logica pura.
+        /// 提取包含指定位置的"SQL 对象名称"类 token（字母、数字、'_'、'@'、'#'、'.'、'['、']'），
+        /// 向左右两侧扩展。纯逻辑。
         /// </summary>
         private static string ExtractNameTokenAt(string lineText, int column)
         {
@@ -477,8 +466,8 @@ namespace SsmsQuickTools.Ssms
             var start = column;
             var end = column;
 
-            // Si el caret esta justo despues del token (ej. al final de la linea) o entre dos
-            // tokens, preferir el caracter a la izquierda para decidir si hay algo bajo el cursor.
+            // 若光标恰好位于 token 之后（例如行尾）或两个 token 之间，
+            // 优先使用左侧字符来判断光标下是否有内容。
             if (start == lineText.Length || !IsNameChar(lineText[start]))
             {
                 if (start > 0 && IsNameChar(lineText[start - 1]))
@@ -507,8 +496,8 @@ namespace SsmsQuickTools.Ssms
         }
 
         /// <summary>
-        /// Vista de texto activa (IVsTextView), o null si no hay ninguna. Publico para que
-        /// AutoReplacementService pueda enganchar su filtro de comandos sobre ella.
+        /// 活动的文本视图 (IVsTextView)；若没有则返回 null。公开此接口是为了让
+        /// AutoReplacementService 能在其上挂载命令过滤器。
         /// </summary>
         public static IVsTextView GetActiveTextView()
         {
@@ -542,34 +531,29 @@ namespace SsmsQuickTools.Ssms
                 : null;
         }
 
-        // Cantidad de niveles del arbol de Object Explorer que se recorren para encontrar la
-        // carpeta "Databases" y la base de datos buscada, y luego el objeto dentro de la base.
-        // No se conocen los nombres de las carpetas intermedias (estan localizados y no hay
-        // constantes publicas para ellos), asi que la busqueda no filtra por texto de carpeta:
-        // expande y recorre todo lo que encuentra hasta esta profundidad, comparando solo el
-        // nombre de cada nodo contra lo buscado. Ver docs/PLAN.md y specs/01 (riesgo: API de
-        // Object Explorer no documentada).
+        // 为找到 "Databases" 文件夹和目标数据库，以及数据库中的对象，
+        // 而遍历的 Object Explorer 树层数。
+        // 中间文件夹的名称未知（它们是本地化的，且没有对应的公共常量），因此搜索不按文件夹文本过滤：
+        // 展开并遍历到此深度为止所遇到的所有内容，仅将每个节点的名称与目标比较。
+        // 见 docs/PLAN.md 和 specs/01（风险：Object Explorer 的 API 未文档化）。
         private const int LocateDatabaseMaxDepth = 2;
         private const int LocateObjectMaxDepth = 4;
 
-        // La primera expansion de un nodo de servidor todavia no tocado por el usuario puede
-        // conectar de cero (handshake + autenticacion) antes de poblar "Databases"; se vio en
-        // pruebas manuales que 10s no alcanzaba ahi (si funcionaba al reintentar, ya con el
-        // arbol tibio). 30s da margen sin trabar la UI de forma indefinida si la conexion
-        // realmente esta caida (EnsureChildrenLoaded sigue bombeando el message loop mientras
-        // espera).
+        // 首次展开一个用户尚未触碰过的服务器节点时，在填充 "Databases" 之前可能会从头建立连接
+        // （握手 + 身份验证）；手动测试发现 10 秒在这种情况下不够（重试时树已经"热"了才行）。
+        // 30 秒留有裕量，同时当连接确实中断时也不会无限期卡住 UI
+        // （EnsureChildrenLoaded 在等待期间仍会驱动消息循环）。
         private const int EnsureChildrenLoadedTimeoutMs = 30000;
 
         /// <summary>
-        /// Ubica y selecciona, en el arbol de Object Explorer, el objeto <paramref name="schema"/>.<paramref name="objectName"/>
-        /// (o, si no aparece calificado por esquema, <paramref name="objectName"/> solo -- caso de
-        /// los triggers, que en el arbol cuelgan de su tabla/vista padre sin prefijo de esquema)
-        /// dentro de la base <paramref name="database"/> del servidor de <paramref name="connectionInfo"/>.
-        /// Fuerza la expansion de las carpetas que el usuario todavia no desplego. Si Object
-        /// Explorer no tiene un nodo para ese servidor/base, o el objeto no aparece en el arbol ya
-        /// expandido, invoca <paramref name="onNotFound"/> (con el motivo puntual, para
-        /// diagnostico) sin modificar nada. No conecta ni busca en otro servidor o conexion
-        /// (Milestone/spec 01).
+        /// 在 Object Explorer 树中定位并选中对象 <paramref name="schema"/>.<paramref name="objectName"/>
+        /// （若未按架构限定，则仅用 <paramref name="objectName"/>——触发器即属此情形，
+        /// 它们在树中挂在其父表/视图下，没有架构前缀），
+        /// 该对象位于 <paramref name="connectionInfo"/> 所指服务器的 <paramref name="database"/> 数据库中。
+        /// 会强制展开用户尚未展开的文件夹。若 Object Explorer 中没有该服务器/数据库的节点，
+        /// 或对象在已展开的树中未出现，则调用 <paramref name="onNotFound"/>
+        /// （附带具体原因以便诊断），且不修改任何内容。不会连接或搜索其他服务器或连接
+        /// （里程碑/spec 01）。
         /// </summary>
         public static void LocateObjectInObjectExplorer(UIConnectionInfo connectionInfo, string database, string schema, string objectName, Action<string> onNotFound)
         {
@@ -578,21 +562,21 @@ namespace SsmsQuickTools.Ssms
             var control = FindObjectExplorerControl(out var controlDiagnostic);
             if (control == null)
             {
-                onNotFound("No se encontro el panel de Object Explorer (¿esta abierto?). Ventanas recorridas: " + controlDiagnostic);
+                onNotFound("未找到 Object Explorer 面板（是否已打开？）。已遍历窗口: " + controlDiagnostic);
                 return;
             }
 
             var serverNode = FindImmediateChildByName(control.Nodes, connectionInfo.ServerName);
             if (serverNode == null)
             {
-                onNotFound("No se encontro un nodo para el servidor \"" + connectionInfo.ServerName + "\" en Object Explorer.");
+                onNotFound("在 Object Explorer 中未找到服务器 \"" + connectionInfo.ServerName + "\" 的节点。");
                 return;
             }
 
             var databaseNode = FindNodeByName(serverNode, new[] { database }, LocateDatabaseMaxDepth);
             if (databaseNode == null)
             {
-                onNotFound("No se encontro la base de datos \"" + database + "\" bajo ese servidor en Object Explorer.");
+                onNotFound("在 Object Explorer 中该服务器下未找到数据库 \"" + database + "\"。");
                 return;
             }
 
@@ -600,14 +584,13 @@ namespace SsmsQuickTools.Ssms
             var objectNode = FindNodeByName(databaseNode, candidateNames, LocateObjectMaxDepth);
             if (objectNode == null)
             {
-                onNotFound("No se encontro el objeto dentro del arbol de esa base de datos (profundidad maxima explorada: " + LocateObjectMaxDepth + " niveles).");
+                onNotFound("在该数据库的树中未找到对象（已探索的最大深度: " + LocateObjectMaxDepth + " 层）。");
                 return;
             }
 
-            // La busqueda expande todas las carpetas que recorre en el camino (no solo la que
-            // termina llevando al objeto), asi que sin este paso el arbol queda con ramas de mas
-            // desplegadas (ej. Seguridad, Vistas, Programacion). Se colapsa todo menos la cadena
-            // de ancestros del objeto encontrado, igual que el "Locate" nativo de SSMS.
+            // 搜索会展开路径上经过的所有文件夹（不仅仅是最终通向对象的那个），
+            // 因此若不做这一步，树中会留下多余展开的分支（例如"安全性"、"视图"、"可编程性"）。
+            // 折叠除所找到对象的祖先链以外的所有节点，与 SSMS 原生的 "Locate" 行为一致。
             CollapseExceptAncestorsOf(control.Nodes, objectNode);
 
             control.SelectedNode = objectNode;
@@ -646,28 +629,26 @@ namespace SsmsQuickTools.Ssms
             }
         }
 
-        // Nombre completo de Microsoft.SqlServer.Management.SqlStudio.Explorer.ObjectExplorerToolWindow,
-        // el ToolWindowPane que aloja el ObjectExplorerControl en SSMS 22 (confirmado por prueba
-        // manual contra SSMS 22.6.11806.211: el DocView de la tool window de Object Explorer no
-        // es el control en si). Se identifica por nombre de tipo y se lee su propiedad publica
-        // "Control" por reflection -- no por referencia directa a esa DLL -- porque depende de
-        // Microsoft.VisualStudio.Shell.15.0 v18.0 (shell VS2022 de SSMS 22), mas nueva que el
-        // Microsoft.VisualStudio.SDK 17.11 de este proyecto (referenciarla rompe la compilacion,
-        // CS1705). Ver lib/ssms22.6/README.md.
+        // Microsoft.SqlServer.Management.SqlStudio.Explorer.ObjectExplorerToolWindow 的完整名称，
+        // 即在 SSMS 22 中承载 ObjectExplorerControl 的 ToolWindowPane
+        // （已针对 SSMS 22.6.11806.211 手动测试确认：Object Explorer 工具窗口的 DocView
+        // 并不是该控件本身）。通过类型名称识别它，并用反射读取其公共属性 "Control"——
+        // 而非直接引用该 DLL——因为它依赖 Microsoft.VisualStudio.Shell.15.0 v18.0
+        // （SSMS 22 的 VS2022 shell），比本项目的 Microsoft.VisualStudio.SDK 17.11 更新
+        // （直接引用会导致编译中断，CS1705）。见 lib/ssms22.6/README.md。
         private const string ObjectExplorerToolWindowTypeName = "Microsoft.SqlServer.Management.SqlStudio.Explorer.ObjectExplorerToolWindow";
 
         /// <summary>
-        /// Instancia activa del arbol de Object Explorer (como <see cref="TreeView"/> publico; la
-        /// clase real <c>ObjectExplorerControl</c> es interna a ObjectExplorer.dll), buscando
-        /// entre todas las ventanas de herramientas registradas -- no se conoce el GUID publico de
-        /// la ventana de Object Explorer de SSMS.
+        /// Object Explorer 树的活动实例（作为公共 <see cref="TreeView"/>；实际类
+        /// <c>ObjectExplorerControl</c> 是 ObjectExplorer.dll 的内部类），在所有已注册的工具窗口中
+        /// 查找——SSMS 的 Object Explorer 窗口的公共 GUID 未知。
         /// </summary>
         private static TreeView FindObjectExplorerControl() => FindObjectExplorerControl(out _);
 
         /// <summary>
-        /// Igual que <see cref="FindObjectExplorerControl()"/>, pero ademas devuelve en
-        /// <paramref name="diagnostic"/> el caption de cada tool window recorrida cuando no se
-        /// encuentra el panel, para diagnosticar (ej. panel cerrado, o no registrado todavia).
+        /// 与 <see cref="FindObjectExplorerControl()"/> 相同，但当找不到面板时，
+        /// 还会在 <paramref name="diagnostic"/> 中返回所遍历的每个工具窗口的标题，
+        /// 以便诊断（例如面板已关闭或尚未注册）。
         /// </summary>
         private static TreeView FindObjectExplorerControl(out string diagnostic)
         {
@@ -676,13 +657,13 @@ namespace SsmsQuickTools.Ssms
             var uiShell = ServiceProvider.GlobalProvider.GetService(typeof(SVsUIShell)) as IVsUIShell;
             if (uiShell == null)
             {
-                diagnostic = "No se pudo obtener SVsUIShell.";
+                diagnostic = "无法获取 SVsUIShell。";
                 return null;
             }
 
             if (ErrorHandler.Failed(uiShell.GetToolWindowEnum(out var frames)) || frames == null)
             {
-                diagnostic = "GetToolWindowEnum fallo o devolvio null.";
+                diagnostic = "GetToolWindowEnum 失败或返回 null。";
                 return null;
             }
 
@@ -726,10 +707,10 @@ namespace SsmsQuickTools.Ssms
         }
 
         /// <summary>
-        /// Busqueda en anchura por debajo de <paramref name="root"/> (sin incluirlo), hasta
-        /// <paramref name="maxDepth"/> niveles, expandiendo cada carpeta lazy que todavia no fue
-        /// cargada (<see cref="EnsureChildrenLoaded"/>). Devuelve el primer nodo cuyo nombre
-        /// coincide (sin distinguir mayusculas) con alguno de <paramref name="candidateNames"/>.
+        /// 在 <paramref name="root"/> 之下（不含其自身）进行广度优先搜索，最多
+        /// <paramref name="maxDepth"/> 层，并展开每个尚未加载的惰性文件夹
+        /// （<see cref="EnsureChildrenLoaded"/>）。返回名称与 <paramref name="candidateNames"/>
+        /// 中任一项匹配（不区分大小写）的第一个节点。
         /// </summary>
         private static TreeNode FindNodeByName(TreeNode root, string[] candidateNames, int maxDepth)
         {
@@ -769,19 +750,17 @@ namespace SsmsQuickTools.Ssms
             return null;
         }
 
-        // "NodeName" es la propiedad publica de ExplorerHierarchyNode (clase interna) con el
-        // nombre "crudo" del objeto (sin el icono/estado que puede llevar DisplayName); TreeNode
-        // no la declara, asi que se lee por reflection y se cae a Text (siempre disponible, es
-        // publica en TreeNode) si el nodo no es de ese tipo o la propiedad no esta.
+        // "NodeName" 是 ExplorerHierarchyNode（内部类）的公共属性，包含对象的"原始"名称
+        // （不含 DisplayName 可能携带的图标/状态）；TreeNode 未声明该属性，因此通过反射读取，
+        // 若节点不是该类型或该属性不存在，则回退到 Text（它始终可用，是 TreeNode 的公共属性）。
         private static string NodeName(TreeNode node) =>
             TryGetInheritedPropertyValue(node, node.GetType(), "NodeName", out string name) ? name : node.Text;
 
         /// <summary>
-        /// Fuerza la carga de los hijos de un nodo todavia no expandido por el usuario
-        /// (metodo publico <c>EnumerateChildren()</c> de ExplorerHierarchyNode, clase interna),
-        /// y espera -bombeando el message loop, dado que la carga corre en otro hilo y notifica
-        /// de vuelta al hilo de UI a que termine- con un limite de tiempo para no colgar la UI si
-        /// algo se queda esperando una conexion caida.
+        /// 强制加载一个用户尚未展开的节点的子节点
+        /// （ExplorerHierarchyNode（内部类）的公共方法 <c>EnumerateChildren()</c>），
+        /// 并等待其完成——由于加载在另一个线程运行并回调 UI 线程通知完成，等待期间会驱动消息循环——
+        /// 同时设置时间上限，以免在某处等待一个已中断的连接时卡住 UI。
         /// </summary>
         private static void EnsureChildrenLoaded(TreeNode node)
         {
@@ -801,10 +780,9 @@ namespace SsmsQuickTools.Ssms
         }
 
         /// <summary>
-        /// Construye una cadena de conexion ADO.NET independiente para consultas puntuales
-        /// (Milestone 3: OBJECT_DEFINITION / SMO). Solo cubre Windows y SQL Authentication;
-        /// para Microsoft Entra ID el usuario debera copiar el script y ejecutarlo el mismo
-        /// desde una ventana ya conectada.
+        /// 为一次性查询（里程碑 3：OBJECT_DEFINITION / SMO）构建独立的 ADO.NET 连接字符串。
+        /// 仅涵盖 Windows 和 SQL 身份验证；对于 Microsoft Entra ID，用户需要复制脚本，
+        /// 并在一个已连接的窗口中自行执行。
         /// </summary>
         public static string BuildConnectionString(UIConnectionInfo info, string database)
         {
@@ -818,9 +796,8 @@ namespace SsmsQuickTools.Ssms
                 DataSource = info.ServerName,
                 ApplicationName = "SsmsQuickTools",
                 ConnectTimeout = 15,
-                // Microsoft.Data.SqlClient exige Encrypt=true por defecto; instancias locales/dev
-                // sin certificado valido fallan con "cadena de certificacion no confiable" si no
-                // se confia explicitamente en el certificado del servidor.
+                // Microsoft.Data.SqlClient 默认要求 Encrypt=true；本地/开发实例若没有有效证书，
+                // 在未显式信任服务器证书时会因"证书链不受信任"而失败。
                 TrustServerCertificate = true,
             };
 
@@ -829,8 +806,8 @@ namespace SsmsQuickTools.Ssms
                 builder.InitialCatalog = database;
             }
 
-            // AuthenticationType: 0 = Windows, 1 = SQL Server. Otros valores (Entra ID en sus
-            // variantes) no se soportan aqui; se cae a Windows como mejor esfuerzo.
+            // AuthenticationType：0 = Windows，1 = SQL Server。此处不支持其他值
+            // （Entra ID 的各种变体）；作为尽力而为回退到 Windows。
             if (info.AuthenticationType == 1 && !string.IsNullOrEmpty(info.UserName))
             {
                 builder.UserID = info.UserName;

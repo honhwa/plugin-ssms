@@ -1,16 +1,15 @@
 namespace SsmsQuickTools.Features.AutoReplacement
 {
     /// <summary>
-    /// Extrae el token pegado al cursor sobre una linea de texto. Logica pura.
+    /// 从一行文本中提取紧邻光标的 token。纯逻辑。
     /// </summary>
     public static class TokenScanner
     {
         private static bool IsTokenChar(char c) => char.IsLetterOrDigit(c) || c == '_';
 
         /// <summary>
-        /// Devuelve el token (letras/digitos/'_') inmediatamente a la izquierda del cursor dentro
-        /// de <paramref name="linePrefix"/> (el texto de la linea hasta la columna del cursor), y
-        /// la columna donde empieza ese token. Null si no hay ningun token pegado al cursor.
+        /// 返回 <paramref name="linePrefix"/>（光标列之前的文本）中紧邻光标左侧的 token
+        /// （字母/数字/'_'），以及该 token 起始的列。若光标旁没有 token 则返回 Null。
         /// </summary>
         public static AutoReplacementToken ExtractTokenBeforeCaret(string linePrefix)
         {
@@ -42,7 +41,7 @@ namespace SsmsQuickTools.Features.AutoReplacement
     }
 
     /// <summary>
-    /// Token encontrado por <see cref="TokenScanner"/>, con su span en la linea de origen.
+    /// 由 <see cref="TokenScanner"/> 找到的 token，及其在源行中的 span。
     /// </summary>
     public sealed class AutoReplacementToken
     {

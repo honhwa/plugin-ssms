@@ -1,8 +1,8 @@
 namespace SsmsQuickTools.Features.QuickConnect
 {
     /// <summary>
-    /// Tipo de autenticacion de una conexion rapida. Los valores coinciden con los de
-    /// <c>UIConnectionInfo.AuthenticationType</c> (0 = Windows, 1 = SQL Server).
+    /// 快速连接的身份验证类型。其值与 <c>UIConnectionInfo.AuthenticationType</c> 一致
+    /// （0 = Windows，1 = SQL Server）。
     /// </summary>
     public enum ConnectionAuthentication
     {
@@ -11,10 +11,10 @@ namespace SsmsQuickTools.Features.QuickConnect
     }
 
     /// <summary>
-    /// Una conexion rapida: servidor + base + como autenticarse.
-    /// <see cref="Password"/> esta en claro solo en memoria; en disco se guarda cifrada con DPAPI
-    /// (ver <see cref="SecretProtector"/>). Queda en null cuando no hay password guardada o cuando
-    /// no se pudo descifrar (archivo copiado a otro usuario/maquina).
+    /// 一个快速连接：服务器 + 数据库 + 身份验证方式。
+    /// <see cref="Password"/> 仅在内存中以明文存在；在磁盘上通过 DPAPI 加密保存
+    /// （见 <see cref="SecretProtector"/>）。当没有保存密码或无法解密时（文件被复制到其他用户/计算机），
+    /// 其值为 null。
     /// </summary>
     public sealed class ConnectionEntry
     {
@@ -26,8 +26,8 @@ namespace SsmsQuickTools.Features.QuickConnect
         public string Password { get; set; }
 
         /// <summary>
-        /// True cuando la entrada usa SQL Server Authentication y no hay password utilizable: hay
-        /// que pedirla (y opcionalmente guardarla) antes de conectar.
+        /// 当条目使用 SQL Server 身份验证且没有可用密码时为 True：
+        /// 连接前需要输入密码（并可选择保存）。
         /// </summary>
         public bool NeedsPassword =>
             Authentication == ConnectionAuthentication.SqlServer && string.IsNullOrEmpty(Password);

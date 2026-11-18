@@ -69,7 +69,7 @@ namespace SsmsQuickTools.Tests
         public void Build_DecimalConMasDe15DigitosSignificativos_CaeAString()
         {
             var columns = new List<string> { "Importe" };
-            var rows = new List<string[]> { new[] { "1234567890123.456" } }; // 16 digitos significativos
+            var rows = new List<string[]> { new[] { "1234567890123.456" } }; // 16 位有效数字
 
             var xml = XmlSpreadsheetBuilder.Build(columns, rows);
 

@@ -7,9 +7,9 @@ using System.Windows.Forms;
 namespace SsmsQuickTools.Features.QuickConnect
 {
     /// <summary>
-    /// Administrador de Quick Connections (Quick Tools &gt; Manage Quick Connections...): lista las
-    /// conexiones de connections.json y permite crear, editar, probar y eliminar sin editar el JSON
-    /// a mano. Cada guardado reescribe el archivo completo (el password de SQL Server va cifrado).
+    /// 快速连接管理器（Quick Tools &gt; Manage Quick Connections...）：列出 connections.json 中的连接，
+    /// 允许创建、编辑、测试和删除，而无需手动编辑 JSON。每次保存都会重写整个文件
+    /// （SQL Server 密码以加密形式写入）。
     /// </summary>
     internal sealed class ManageConnectionsDialog : Form
     {
@@ -22,13 +22,13 @@ namespace SsmsQuickTools.Features.QuickConnect
         private readonly TextBox _userBox = new TextBox();
         private readonly TextBox _passwordBox = new TextBox();
         private readonly ComboBox _authBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-        private readonly CheckBox _showPasswordBox = new CheckBox { Text = "Mostrar", AutoSize = true };
+        private readonly CheckBox _showPasswordBox = new CheckBox { Text = "显示", AutoSize = true };
         private readonly Label _statusLabel = new Label { AutoSize = true, ForeColor = SystemColors.GrayText };
-        private readonly Button _deleteButton = new Button { Text = "Eliminar", AutoSize = true, MinimumSize = new Size(80, 26) };
+        private readonly Button _deleteButton = new Button { Text = "删除", AutoSize = true, MinimumSize = new Size(80, 26) };
 
         private List<ConnectionEntry> _entries = new List<ConnectionEntry>();
 
-        /// <summary>Nombre con el que se cargo la entrada que esta en el editor; null = entrada nueva.</summary>
+        /// <summary>加载到编辑器中的条目的名称；null 表示新条目。</summary>
         private string _currentName;
 
         private bool _loading;
@@ -50,7 +50,7 @@ namespace SsmsQuickTools.Features.QuickConnect
             WireEvents();
             ReloadList(selectName: null);
 
-            SetStatus("Archivo: " + _catalog.ConfigPath);
+            SetStatus("文件: " + _catalog.ConfigPath);
         }
 
         private void BuildLayout()
@@ -67,13 +67,13 @@ namespace SsmsQuickTools.Features.QuickConnect
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-            // --- Columna izquierda: lista + Nueva/Eliminar ---
+            // --- 左列：列表 + 新建/删除 ---
             var listPanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
             listPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             listPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             listPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-            listPanel.Controls.Add(new Label { Text = "Conexiones", AutoSize = true, Margin = new Padding(0, 0, 0, 4) }, 0, 0);
+            listPanel.Controls.Add(new Label { Text = "连接", AutoSize = true, Margin = new Padding(0, 0, 0, 4) }, 0, 0);
 
             _list.Dock = DockStyle.Fill;
             _list.IntegralHeight = false;
@@ -81,7 +81,7 @@ namespace SsmsQuickTools.Features.QuickConnect
             listPanel.Controls.Add(_list, 0, 1);
 
             var listButtons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, Margin = new Padding(0) };
-            var newButton = new Button { Text = "Nueva", AutoSize = true, MinimumSize = new Size(80, 26), Margin = new Padding(0, 0, 6, 0) };
+            var newButton = new Button { Text = "新建", AutoSize = true, MinimumSize = new Size(80, 26), Margin = new Padding(0, 0, 6, 0) };
             newButton.Click += (s, e) => ClearEditor();
             listButtons.Controls.Add(newButton);
             listButtons.Controls.Add(_deleteButton);
@@ -89,7 +89,7 @@ namespace SsmsQuickTools.Features.QuickConnect
 
             root.Controls.Add(listPanel, 0, 0);
 
-            // --- Columna derecha: formulario ---
+            // --- 右列：表单 ---
             var fields = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 8 };
             fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
             fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -98,21 +98,21 @@ namespace SsmsQuickTools.Features.QuickConnect
                 fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             }
 
-            fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));   // hint
-            fields.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); // relleno
+            fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));   // 提示
+            fields.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); // 填充
 
-            AddField(fields, 0, "Nombre:", _nameBox);
-            AddField(fields, 1, "Servidor:", _serverBox);
-            AddField(fields, 2, "Base de datos:", _databaseBox);
+            AddField(fields, 0, "名称:", _nameBox);
+            AddField(fields, 1, "服务器:", _serverBox);
+            AddField(fields, 2, "数据库:", _databaseBox);
 
-            _authBox.Items.AddRange(new object[] { "Windows Authentication", "SQL Server Authentication" });
+            _authBox.Items.AddRange(new object[] { "Windows 身份验证", "SQL Server 身份验证" });
             _authBox.SelectedIndex = 0;
             _authBox.Margin = new Padding(0, 3, 0, 6);
             _authBox.Width = 240;
             _authBox.Anchor = AnchorStyles.Left;
-            AddField(fields, 3, "Autenticacion:", _authBox, fill: false);
+            AddField(fields, 3, "身份验证:", _authBox, fill: false);
 
-            AddField(fields, 4, "Usuario:", _userBox);
+            AddField(fields, 4, "用户名:", _userBox);
 
             _passwordBox.UseSystemPasswordChar = true;
             _passwordBox.Anchor = AnchorStyles.Left | AnchorStyles.Right;
@@ -124,12 +124,12 @@ namespace SsmsQuickTools.Features.QuickConnect
             _showPasswordBox.Anchor = AnchorStyles.Left;
             _showPasswordBox.Margin = new Padding(0, 3, 0, 6);
             passwordRow.Controls.Add(_showPasswordBox, 1, 0);
-            AddField(fields, 5, "Password:", passwordRow);
+            AddField(fields, 5, "密码:", passwordRow);
 
             var hint = new Label
             {
-                Text = "El password se guarda cifrado con DPAPI (solo esta cuenta de Windows, en esta maquina). "
-                    + "Si el archivo se copia a otro equipo, se vuelve a pedir al conectar.",
+                Text = "密码使用 DPAPI 加密保存（仅限当前 Windows 账户、本机）。"
+                    + "若将文件复制到其他计算机，连接时会再次要求输入密码。",
                 AutoSize = true,
                 MaximumSize = new Size(520, 0),
                 ForeColor = SystemColors.GrayText,
@@ -140,7 +140,7 @@ namespace SsmsQuickTools.Features.QuickConnect
 
             root.Controls.Add(fields, 1, 0);
 
-            // --- Barra inferior: estado + acciones ---
+            // --- 底部栏：状态 + 操作按钮 ---
             root.Controls.Add(_statusLabel, 0, 1);
             _statusLabel.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
             _statusLabel.Margin = new Padding(0, 8, 0, 0);
@@ -153,9 +153,9 @@ namespace SsmsQuickTools.Features.QuickConnect
                 Margin = new Padding(0, 4, 0, 0),
             };
 
-            var closeButton = new Button { Text = "Cerrar", AutoSize = true, MinimumSize = new Size(90, 30), DialogResult = DialogResult.Cancel };
-            var saveButton = new Button { Text = "Guardar", AutoSize = true, MinimumSize = new Size(90, 30) };
-            var testButton = new Button { Text = "Probar conexion", AutoSize = true, MinimumSize = new Size(120, 30) };
+            var closeButton = new Button { Text = "关闭", AutoSize = true, MinimumSize = new Size(90, 30), DialogResult = DialogResult.Cancel };
+            var saveButton = new Button { Text = "保存", AutoSize = true, MinimumSize = new Size(90, 30) };
+            var testButton = new Button { Text = "测试连接", AutoSize = true, MinimumSize = new Size(120, 30) };
             saveButton.Click += OnSaveClick;
             testButton.Click += OnTestClick;
 
@@ -265,7 +265,7 @@ namespace SsmsQuickTools.Features.QuickConnect
 
             if (entry.NeedsPassword)
             {
-                SetStatus("Esta conexion no tiene password guardado: se pedira al conectar (o escribalo aca y guarde).");
+                SetStatus("此连接未保存密码：连接时会要求输入密码（也可在此处输入并保存）。");
             }
         }
 
@@ -321,22 +321,22 @@ namespace SsmsQuickTools.Features.QuickConnect
 
             if (entry.Name.Length == 0)
             {
-                throw new ArgumentException("La conexion necesita un nombre.");
+                throw new ArgumentException("连接必须有名称。");
             }
 
             if (entry.Server.Length == 0)
             {
-                throw new ArgumentException("La conexion necesita un servidor.");
+                throw new ArgumentException("连接必须有服务器。");
             }
 
             if (entry.Database.Length == 0)
             {
-                throw new ArgumentException("La conexion necesita una base de datos.");
+                throw new ArgumentException("连接必须有数据库。");
             }
 
             if (entry.Authentication == ConnectionAuthentication.SqlServer && entry.UserName.Length == 0)
             {
-                throw new ArgumentException("SQL Server Authentication necesita un usuario.");
+                throw new ArgumentException("SQL Server 身份验证需要用户名。");
             }
 
             return entry;
@@ -361,7 +361,7 @@ namespace SsmsQuickTools.Features.QuickConnect
             {
                 MessageBox.Show(
                     this,
-                    "Ya existe una conexion con el nombre \"" + entry.Name + "\". Use otro nombre o edite la existente.",
+                    "已存在名为 \"" + entry.Name + "\" 的连接。请使用其他名称或编辑现有连接。",
                     "SSMS Quick Tools",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
@@ -372,19 +372,19 @@ namespace SsmsQuickTools.Features.QuickConnect
             {
                 if (isRename)
                 {
-                    // Renombrar = borrar el nombre viejo + insertar el nuevo (el archivo se reescribe
-                    // completo en el mismo guardado, asi que no queda un estado intermedio en disco).
+                    // 重命名 = 删除旧名称 + 插入新名称（同一次保存会重写整个文件，
+                    // 因此磁盘上不会留下中间状态）。
                     _catalog.Remove(_currentName);
                 }
 
                 var stored = _catalog.AddOrUpdate(entry);
                 ReloadList(stored.Name);
                 LoadEntry(stored);
-                SetStatus("Guardado: " + stored.Name);
+                SetStatus("已保存: " + stored.Name);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "No se pudo guardar: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, "保存失败: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -398,7 +398,7 @@ namespace SsmsQuickTools.Features.QuickConnect
             var entry = _entries[_list.SelectedIndex];
             var confirm = MessageBox.Show(
                 this,
-                "Eliminar la conexion \"" + entry.Name + "\" de connections.json?",
+                "确定要从 connections.json 中删除连接 \"" + entry.Name + "\" 吗？",
                 "SSMS Quick Tools",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question,
@@ -414,11 +414,11 @@ namespace SsmsQuickTools.Features.QuickConnect
                 _catalog.Remove(entry.Name);
                 _currentName = null;
                 ReloadList(selectName: null);
-                SetStatus("Eliminado: " + entry.Name);
+                SetStatus("已删除: " + entry.Name);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "No se pudo eliminar: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, "删除失败: " + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -439,7 +439,7 @@ namespace SsmsQuickTools.Features.QuickConnect
             {
                 MessageBox.Show(
                     this,
-                    "Escriba el password para poder probar la conexion.",
+                    "请输入密码后再测试连接。",
                     "SSMS Quick Tools",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
@@ -453,14 +453,14 @@ namespace SsmsQuickTools.Features.QuickConnect
                 QuickConnectionFactory.Test(entry);
                 MessageBox.Show(
                     this,
-                    "Conexion correcta: " + entry.Server + " / " + entry.Database,
+                    "连接成功: " + entry.Server + " / " + entry.Database,
                     "SSMS Quick Tools",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Fallo la conexion:\r\n" + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "连接失败:\r\n" + ex.Message, "SSMS Quick Tools", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally
             {

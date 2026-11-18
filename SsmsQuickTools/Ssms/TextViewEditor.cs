@@ -8,9 +8,9 @@ using Microsoft.VisualStudio.TextManager.Interop;
 namespace SsmsQuickTools.Ssms
 {
     /// <summary>
-    /// Helpers de bajo nivel sobre un <see cref="IVsTextView"/> puntual, para el filtro de
-    /// comandos de Auto Replacement (que trabaja sobre "su" vista, no sobre "la vista activa" como
-    /// <see cref="SsmsHost"/>). Mismo layer COM legacy (IVsTextView/IVsTextLines) que SsmsHost.
+    /// 针对某个具体 <see cref="IVsTextView"/> 的底层辅助方法，供 Auto Replacement 的命令过滤器使用
+    /// （它作用于"自己的"视图，而非像 <see cref="SsmsHost"/> 那样作用于"活动视图"）。
+    /// 使用与 SsmsHost 相同的旧式 COM 层 (IVsTextView/IVsTextLines)。
     /// </summary>
     internal static class TextViewEditor
     {
@@ -78,8 +78,8 @@ namespace SsmsQuickTools.Ssms
         }
 
         /// <summary>
-        /// Ubica el cursor (o la seleccion completa) tras insertar <paramref name="text"/> en
-        /// <paramref name="anchorLine"/>/<paramref name="anchorColumn"/>.
+        /// 在将 <paramref name="text"/> 插入到 <paramref name="anchorLine"/>/<paramref name="anchorColumn"/>
+        /// 之后，定位光标（或选中全部内容）。
         /// </summary>
         public static void PlaceCaret(IVsTextView view, int anchorLine, int anchorColumn, string text, int caretOffset, bool selectAll)
         {
